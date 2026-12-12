@@ -68,7 +68,7 @@ All core functionality has been fully tested on:
 </details>
 
 ## 🛠 Technical Details
-- Works via the `ACPIVPC` driver.
+- Works via the **Gigabyte ACPI WMI driver** (`acpimof.dll`). 
 - **Timeout Protection:** Max 1-2 sec wait for EC response to prevent hard freezes.
 - **Safe Testing:** On first launch, the app runs safe read/write tests to verify hardware support.
 - **State Rollback:** Saves PWM, battery limits, and RGB state in RAM. If a crash occurs, settings are reverted on next boot.
