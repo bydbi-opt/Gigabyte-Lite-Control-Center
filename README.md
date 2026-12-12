@@ -23,8 +23,8 @@ All core functionality has been fully tested on:
 - [x] Temperature and fan speed monitoring
 - [x] Fan profiles (Quiet, Normal, Gaming, Turbo)
 - [x] MUX Switch toggling (iGPU / dGPU)
-- [ ] Battery charge limits (60%, 80%, 100%)
-- [ ] RGB Keyboard/Aura lighting control
+- [x] Battery charge limits (60%, 80%, 100%)
+- [x] RGB Keyboard/Aura lighting control
 - [ ] PL1/PL2 (Power Limits) configuration
 - [ ] Multi-model support (see list below)
 
