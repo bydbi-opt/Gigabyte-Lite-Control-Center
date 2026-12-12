@@ -18,7 +18,6 @@ All core functionality has been fully tested on:
 *   **GPU:** NVIDIA GeForce RTX 4060 (8GB) / Intel Iris Xe
 *   **RAM:** 16GB DDR5 4800MHz
 *   **Display:** 15.6" 360Hz
-*(Testing on other models is planned and requires community help).*
 
 ## ✨ Supported Features (Roadmap)
 - [x] Temperature and fan speed monitoring
