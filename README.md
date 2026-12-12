@@ -29,6 +29,11 @@ All core functionality has been fully tested on:
 - [ ] Multi-model support (see list below)
 
 ## 📋 Planned Supported Models
+
+> [!WARNING]
+> **NO GUARANTEE OF FULL FUNCTIONALITY**
+> Please note that listing a model below **does not guarantee** that all features will work perfectly. Gigabyte and AORUS use different Embedded Controller (EC) implementations and WMI offsets across different generations and chassis. While the application attempts to auto-detect hardware and safely probe the EC, some functions (like RGB, fan control, or battery limits) might be unavailable, behave unexpectedly, or require custom offsets in future updates. **Use at your own risk.**
+
 *Note: The application currently uses dynamic EC probing. Support for these models is planned, but some may require specific WMI/EC offsets to be fully functional.*
 
 <details>
