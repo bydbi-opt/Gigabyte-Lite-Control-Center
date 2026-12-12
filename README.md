@@ -28,16 +28,18 @@ All core functionality has been fully tested on:
 - [ ] PL1/PL2 (Power Limits) configuration
 - [ ] Multi-model support (see list below)
 
-## 📋 Planned Supported Models
+## 📋 Theoretical Compatibility (Community Testing Needed)
 
 > [!WARNING]
 > **NO GUARANTEE OF FULL FUNCTIONALITY**
-> Please note that listing a model below **does not guarantee** that all features will work perfectly. Gigabyte and AORUS use different Embedded Controller (EC) implementations and WMI offsets across different generations and chassis. While the application attempts to auto-detect hardware and safely probe the EC, some functions (like RGB, fan control, or battery limits) might be unavailable, behave unexpectedly, or require custom offsets in future updates. **Use at your own risk.**
+> The developer currently owns **only one laptop (AORUS 15 9KF)**. All other models listed below are **UNTESTED**. 
+> Because Gigabyte uses different Embedded Controller (EC) implementations and WMI offsets across generations, some functions (RGB, fans, battery) might not work on your specific model. 
+> **You use this software at your own risk.** If you own one of these models, your feedback and testing are highly appreciated!
 
-*Note: The application currently uses dynamic EC probing. Support for these models is planned, but some may require specific WMI/EC offsets to be fully functional.*
+*Note: The application uses dynamic EC probing. If your model is listed below, the app will attempt to read your hardware, but specific write commands (like fan control) may fail or be safely blocked by the app's test wizard.*
 
 <details>
-<summary><b>Click to expand the full list of supported models</b></summary>
+<summary><b>Click to expand the list of theoretically compatible models</b></summary>
 
 ### AORUS Series
 - AORUS 17 YE5, AORUS 17 XE5, AORUS 17 KE5
