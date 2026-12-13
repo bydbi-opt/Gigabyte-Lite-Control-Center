@@ -27,6 +27,7 @@ All core functionality has been fully tested on:
 - [x] RGB Keyboard/Aura lighting control
 - [ ] PL1/PL2 (Power Limits) configuration
 - [ ] Multi-model support (see list below)
+- [ ] Advanced Smooth Fan Control (FanControl-like, no steps) & Independent CPU/GPU Curves
 
 ## 📋 Theoretical Compatibility
 
