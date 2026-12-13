@@ -1,4 +1,4 @@
-# Gigabyte Lite — Lightweight Gigabyte Control Center Alternative
+# Gigabyte Lite — Lightweight Gigabyte Control Center (GCC) Alternative
 
 A lightweight, fast, and safe alternative to the original Gigabyte Control Center (GCC). 
 The application communicates directly with the Embedded Controller (EC) via ACPI/WMI, bypassing GCC's heavy background services.
