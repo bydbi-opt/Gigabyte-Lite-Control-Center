@@ -104,7 +104,7 @@ All core functionality has been fully tested on:
 ## 📥 Installation
 *(Instructions and the `.exe` installer will be provided in the V0.1 BETA release).*
 
-Before installing, check your laptop model in the compatibility list above. If your model is not listed, the application will automatically disable all functionality.
+Before installing, check your laptop model in the compatibility list above. If your model is not listed, the application will automatically restrict access to its features (или will block its functionality).
 
 ---
 
