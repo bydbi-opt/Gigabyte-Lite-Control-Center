@@ -109,6 +109,15 @@ All core functionality has been fully tested on:
 
 Before installing, check your laptop model in the compatibility list above. If your model is not listed, the application will automatically restrict access to its features (или will block its functionality).
 
+---
+
+## ⚖️ Disclaimer
+This software is provided **"as is"**, without warranty of any kind, express or implied, including but not limited to the warranties of merchantability, fitness for a particular purpose, and noninfringement. 
+
+By using this software, you acknowledge that you are interacting with low-level hardware components (Embedded Controller). In no event shall the authors or copyright holders be liable for any claim, damages, or other liability, whether in an action of contract, tort, or otherwise, arising from, out of, or in connection with the software or the use or other dealings in the software. **You use this software entirely at your own risk.**
+
+Unsupported laptop models are automatically blocked at startup. Attempts to bypass the model check or force EC commands on unsupported hardware are done entirely at your own risk.
+
 ## 🐞 Bug Reports & Feedback
 
 Bug reports and feedback are welcome. If you find a bug, please open an issue via the **Issues** tab:
@@ -120,14 +129,6 @@ When reporting a bug, please include:
 - App version
 - Steps to reproduce the issue
 - Screenshots or logs (if available)
----
-
-## ⚖️ Disclaimer
-This software is provided **"as is"**, without warranty of any kind, express or implied, including but not limited to the warranties of merchantability, fitness for a particular purpose, and noninfringement. 
-
-By using this software, you acknowledge that you are interacting with low-level hardware components (Embedded Controller). In no event shall the authors or copyright holders be liable for any claim, damages, or other liability, whether in an action of contract, tort, or otherwise, arising from, out of, or in connection with the software or the use or other dealings in the software. **You use this software entirely at your own risk.**
-
-Unsupported laptop models are automatically blocked at startup. Attempts to bypass the model check or force EC commands on unsupported hardware are done entirely at your own risk.
 
 ## 📄 License
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
