@@ -29,7 +29,7 @@ All core functionality has been fully tested on:
 - [ ] Multi-model support (see list below)
 - [ ] Advanced Smooth Fan Control (FanControl-like, no steps) & Independent CPU/GPU Curves
 - [ ] Storage / Drive Health & Temperature monitoring (SMART)
-- [ ] Windows System Tweaks & Optimization (Power plans, latency, background services)
+- [ ] Windows System Tweaks & Optimization
 
 ## 📋 Theoretical Compatibility
 
