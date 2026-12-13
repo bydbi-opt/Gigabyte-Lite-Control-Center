@@ -5,7 +5,10 @@ The application communicates directly with the Embedded Controller (EC) via ACPI
 
 ## 🚧 Project Status: Active Development
 **Estimated BETA release date: December 14 - 20.**
-The project is currently in active development. Features are being added and tested daily. 
+The project is currently in active development. Features are being added and tested daily.
+
+<img width="1280" height="960" alt="1" src="https://github.com/user-attachments/assets/13a5d155-329f-4358-a0df-0d26e9ae37f2" />
+
 
 ## ⚠️ IMPORTANT WARNING
 This software uses low-level commands to the Embedded Controller (EC). 
