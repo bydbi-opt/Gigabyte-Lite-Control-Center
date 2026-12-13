@@ -99,8 +99,7 @@ All core functionality has been fully tested on:
 - **Timeout Protection:** Max 1-2 sec wait for EC response to prevent hard freezes.
 - **Safe Testing:** On first launch, the app runs safe read/write tests to verify hardware support.
 - **State Rollback:** Saves PWM, battery limits, and RGB state in RAM. If a crash occurs, settings are reverted on next boot.
-- **Model Allowlist / Auto-Block:** On startup, the app checks the laptop model. If the model is not present in the compatibility list, functional usage is automatically blocked and the app exits without sending EC commands.
-- **Allowlist моделей / автоблокировка:** при запуске приложение проверяет модель ноутбука. Если модели нет в списке совместимости, использование автоматически блокируется, приложение завершается без отправки EC-команд.
+- **Model Allowlist / Auto-Block:** On startup, the app checks the laptop model. If the model is not present in the compatibility list, functional usage is automatically blocked without sending any EC commands.
 
 ## 📥 Installation
 *(Instructions and the `.exe` installer will be provided in the V0.1 BETA release).*
