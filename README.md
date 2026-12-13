@@ -28,6 +28,7 @@ All core functionality has been fully tested on:
 - [ ] PL1/PL2 (Power Limits) configuration
 - [ ] Multi-model support (see list below)
 - [ ] Advanced Smooth Fan Control (FanControl-like, no steps) & Independent CPU/GPU Curves
+- [ ] Storage / Drive Health & Temperature monitoring (SMART)
 
 ## 📋 Theoretical Compatibility
 
