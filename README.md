@@ -20,7 +20,7 @@ All core functionality has been fully tested on:
 *   **Display:** 15.6" 360Hz
 
 ## ✨ Supported Features (Roadmap)
-- [x] Temperature and fan speed monitoring
+- [x] CPU & GPU Temperature and Fan Speed monitoring
 - [x] Fan profiles (Quiet, Normal, Gaming, Turbo)
 - [x] MUX Switch toggling (iGPU / dGPU)
 - [x] Battery charge limits (60%, 80%, 100%)
@@ -29,6 +29,7 @@ All core functionality has been fully tested on:
 - [ ] Multi-model support (see list below)
 - [ ] Advanced Smooth Fan Control (FanControl-like, no steps) & Independent CPU/GPU Curves
 - [ ] Storage / Drive Health & Temperature monitoring (SMART)
+- [ ] Windows System Tweaks & Optimization (Power plans, latency, background services)
 
 ## 📋 Theoretical Compatibility
 
