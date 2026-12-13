@@ -60,8 +60,6 @@ All core functionality has been fully tested on:
 > Because Gigabyte uses different Embedded Controller (EC) implementations and WMI offsets across generations, some functions (RGB, fans, battery) might not work on your specific model. 
 >
 > **The list below is an allowlist.** If your model is **not present in this list**, the app will **automatically block usage at startup**. No EC write commands will be sent. Do not attempt to bypass this check.
->
-> **You use this software at your own risk.** If you own one of these models, your feedback and testing are highly appreciated!
 
 *Note: The application uses dynamic EC probing. If your model is listed below, the app will attempt to read your hardware, but specific write commands (like fan control) may fail or may be safely blocked by the app's test wizard. If your model is **not listed below**, functional usage is automatically blocked at startup.*
 
