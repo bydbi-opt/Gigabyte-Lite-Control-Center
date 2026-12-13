@@ -109,6 +109,17 @@ All core functionality has been fully tested on:
 
 Before installing, check your laptop model in the compatibility list above. If your model is not listed, the application will automatically restrict access to its features (или will block its functionality).
 
+## 🐞 Bug Reports & Feedback
+
+Bug reports and feedback are welcome. If you find a bug, please open an issue via the **Issues** tab:
+
+👉 [Open an Issue](https://github.com/bydbi-opt/Gigabyte-Lite-Control-Center/issues)
+
+When reporting a bug, please include:
+- Your laptop model
+- App version
+- Steps to reproduce the issue
+- Screenshots or logs (if available)
 ---
 
 ## ⚖️ Disclaimer
