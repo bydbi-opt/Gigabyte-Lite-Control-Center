@@ -28,7 +28,7 @@ All core functionality has been fully tested on:
 - [ ] PL1/PL2 (Power Limits) configuration
 - [ ] Multi-model support (see list below)
 
-## 📋 Theoretical Compatibility (Community Testing Needed)
+## 📋 Theoretical Compatibility
 
 > [!WARNING]
 > **NO GUARANTEE OF FULL FUNCTIONALITY**
