@@ -32,7 +32,6 @@ All core functionality has been fully tested on:
 - [ ] Windows System Tweaks & Optimization
 
 ## 🌐 Localization (Translations)
-*The application is currently available in **English** and **Russian**. We plan to add the following languages. Community help with translations is highly appreciated!*
 
 - [x] 🇬🇧 English (`en`)
 - [x] 🇷🇺 Russian (`ru`)
