@@ -31,6 +31,24 @@ All core functionality has been fully tested on:
 - [ ] Storage / Drive Health & Temperature monitoring (SMART)
 - [ ] Windows System Tweaks & Optimization
 
+## 🌐 Localization (Translations)
+*The application is currently available in **English** and **Russian**. We plan to add the following languages. Community help with translations is highly appreciated!*
+
+- [x] 🇬🇧 English (`en`)
+- [x] 🇷🇺 Russian (`ru`)
+- [ ] 🇨🇳 Chinese (Simplified) (`zh-CN`)
+- [ ] 🇪🇸 Spanish (`es`)
+- [ ] 🇧🇷 Portuguese (Brazil) (`pt-BR`)
+- [ ] 🇩🇪 German (`de`)
+- [ ] 🇫🇷 French (`fr`)
+- [ ] 🇯🇵 Japanese (`ja`)
+- [ ] 🇰🇷 Korean (`ko`)
+- [ ] 🇵🇱 Polish (`pl`)
+- [ ] 🇹🇷 Turkish (`tr`)
+- [ ] 🇺🇦 Ukrainian (`uk`)
+- [ ] 🇰🇿 Kazakh (`kk`)
+- [ ] 🇧🇾 Belarusian (`be`)
+
 ## 📋 Theoretical Compatibility
 
 > [!WARNING]
