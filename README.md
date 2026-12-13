@@ -14,8 +14,6 @@ This software uses low-level commands to the Embedded Controller (EC).
 > [!CAUTION]
 > **Model Allowlist / Automatic Blocking**
 > The compatibility list in this README is an **allowlist**. If your laptop model is **not listed**, the application will **automatically block usage at startup**. It will show an “Unsupported device” message and exit without sending EC write commands. This is intentional to prevent unsafe low-level commands on untested or unsupported hardware.
->
-> **Если вашей модели нет в списке совместимости ниже, использование приложения автоматически блокируется при запуске.** Приложение покажет сообщение о неподдерживаемом устройстве и завершится, не отправляя команды записи в EC. Это сделано намеренно для снижения риска на непроверенном/неподдерживаемом оборудовании.
 
 ## 💻 Primary Test Device
 All core functionality has been fully tested on:
@@ -62,8 +60,6 @@ All core functionality has been fully tested on:
 > Because Gigabyte uses different Embedded Controller (EC) implementations and WMI offsets across generations, some functions (RGB, fans, battery) might not work on your specific model. 
 >
 > **The list below is an allowlist.** If your model is **not present in this list**, the app will **automatically block usage at startup** and exit. No EC write commands will be sent. Do not attempt to bypass this check.
->
-> **Список ниже является allowlist-списком.** Если вашей модели **нет в этом списке**, приложение **автоматически блокирует использование при запуске** и завершает работу. Команды записи в EC не отправляются. Не пытайтесь обойти эту проверку.
 >
 > **You use this software at your own risk.** If you own one of these models, your feedback and testing are highly appreciated!
 
@@ -123,8 +119,6 @@ This software is provided **"as is"**, without warranty of any kind, express or 
 By using this software, you acknowledge that you are interacting with low-level hardware components (Embedded Controller). In no event shall the authors or copyright holders be liable for any claim, damages, or other liability, whether in an action of contract, tort, or otherwise, arising from, out of, or in connection with the software or the use or other dealings in the software. **You use this software entirely at your own risk.**
 
 Unsupported laptop models are automatically blocked at startup. Attempts to bypass the model check or force EC commands on unsupported hardware are done entirely at your own risk.
-
-Неподдерживаемые модели ноутбуков автоматически блокируются при запуске. Попытки обойти проверку модели или принудительно отправить EC-команды на неподдерживаемом оборудовании выполняются полностью на ваш риск.
 
 ## 📄 License
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
