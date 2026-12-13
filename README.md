@@ -4,7 +4,7 @@ A lightweight, fast, and safe alternative to the original Gigabyte Control Cente
 The application communicates directly with the Embedded Controller (EC) via ACPI/WMI, bypassing GCC's heavy background services.
 
 ## 🚧 Project Status: Active Development
-**Estimated BETA release date: December 15 - 20.**
+**Estimated BETA release date: December 14 - 20.**
 The project is currently in active development. Features are being added and tested daily. 
 
 ## ⚠️ IMPORTANT WARNING
