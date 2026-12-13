@@ -13,7 +13,7 @@ This software uses low-level commands to the Embedded Controller (EC).
 
 > [!CAUTION]
 > **Model Allowlist / Automatic Blocking**
-> The compatibility list in this README is an **allowlist**. If your laptop model is **not listed**, the application will **automatically block usage at startup**. It will show an “Unsupported device” message and exit without sending EC write commands. This is intentional to prevent unsafe low-level commands on untested or unsupported hardware.
+> The compatibility list in this README is an **allowlist**. If your laptop model is **not listed**, the application will **automatically block usage at startup**. It will show an “Unsupported device” message and block usage without sending EC write commands. This is intentional to prevent unsafe low-level commands on untested or unsupported hardware.
 
 ## 💻 Primary Test Device
 All core functionality has been fully tested on:
