@@ -8,6 +8,7 @@ The application communicates directly with the Embedded Controller (EC) via ACPI
 ## 🚧 Project Status: Active Development
 **Estimated BETA release date: December 14 - 20.**
 The project is currently in active development. Features are being added and tested daily.
+> Found a bug? Please report it via the **Issues** tab — bug reports are very welcome.
 
 ## ⚠️ IMPORTANT WARNING
 This software uses low-level commands to the Embedded Controller (EC). 
@@ -113,7 +114,7 @@ Before installing, check your laptop model in the compatibility list above. If y
 
 Bug reports and feedback are welcome. If you find a bug, please open an issue via the **Issues** tab:
 
-👉 [Open an Issue](https://github.com/bydbi-opt/Gigabyte-Lite-Control-Center/issues)
+👉 [Open an Issue](../../issues)
 
 When reporting a bug, please include:
 - Your laptop model
