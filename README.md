@@ -7,7 +7,8 @@ The application communicates directly with the Embedded Controller (EC) via ACPI
 **Estimated BETA release date: December 14 - 20.**
 The project is currently in active development. Features are being added and tested daily.
 
-<img width="1280" height="960" alt="1" src="https://github.com/user-attachments/assets/13a5d155-329f-4358-a0df-0d26e9ae37f2" />
+<img width="1920" height="1080" alt="1" src="https://github.com/user-attachments/assets/dfcbdd71-0160-4f5b-b0c4-321000fd7d84" />
+
 
 
 ## ⚠️ IMPORTANT WARNING
