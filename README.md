@@ -107,10 +107,39 @@ All core functionality has been fully tested on:
 - **Model Allowlist / Auto-Block:** On startup, the app checks the laptop model. If the model is not present in the compatibility list, functional usage is automatically blocked without sending any EC write commands.
 - **Transparent Setup & Cleanup:** The installer checks for required Gigabyte drivers. If missing, it asks for consent to download/install official GCC, verifies the digital signature, and after reboot only disables GCC background services/autostart.
 
-## 📥 Installation
-*(Instructions and the `.exe` installer will be provided in the V0.1 BETA release).*
+## 📥 Installation & Driver Setup
 
-Before installing, check your laptop model in the compatibility list above. If your model is not listed, the application will automatically restrict access to its features (или will block its functionality).
+### ⚠️ Driver Requirement
+Gigabyte Lite relies on the official **GIGABYTE ACPI WMI driver** (normally installed with GIGABYTE Control Center / GCC). Without it, communication with the Embedded Controller (EC) is unavailable.
+
+The application itself does **not** bundle or redistribute proprietary GIGABYTE drivers or installers.
+
+### How the Installer Works
+1. **Environment Check on Startup**
+   - Checks availability of `GB_WMIACPI_Get` / `GB_WMIACPI_Set` in `root\WMI` (1–2 sec timeout).
+   - Checks for `acpimof.dll` and `YccDrvv3.dll` and logs their locations.
+   - If WMI responds and required DLLs are present → proceeds with standard Gigabyte Lite installation.
+
+2. **If Drivers / WMI Are Missing**
+   - Shows a clear consent dialog: *“Official Gigabyte drivers are required. Download and install GCC automatically (~800 MB)?”*
+   - Options: **Download automatically**, **Select ZIP manually**, **Open Gigabyte website**, or **Cancel**.
+   - Automatic download obtains the current official GCC ZIP from Gigabyte (with manual ZIP selection as fallback if the page/link changes).
+   - The extracted GCC installer is checked for a valid digital signature belonging to **GIGABYTE Technology Co., Ltd.** before launch. Invalid/untrusted files are aborted.
+
+3. **Installing Official GCC**
+   - Runs the verified official GCC installer.
+   - If a reboot is required, the installer saves state and registers a `RunOnce` continuation (`Setup.exe /post-gcc-cleanup`).
+
+4. **After Reboot (`/post-gcc-cleanup`)**
+   - Waits for WMI to become available and verifies `GB_WMIACPI_Get` responds.
+   - Stops and disables GCC background services (sets startup to Disabled) without removing required driver files.
+   - Removes GCC scheduled tasks, `Run` / `RunOnce` entries, and Start Menu/Desktop shortcuts.
+   - **Does not remove** the GCC entry from “Programs and Features” and does **not** delete drivers required by Gigabyte Lite.
+   - Verifies Gigabyte Lite can access WMI/EC and completes installation.
+
+5. **Transparency**
+   - No hidden actions are performed without user consent.
+   - All download, signature verification, and cleanup steps are logged to `%ProgramData%\GigabyteLite\install.log`.
 
 ---
 
