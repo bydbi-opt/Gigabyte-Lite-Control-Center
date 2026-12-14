@@ -14,8 +14,9 @@ This software uses low-level commands to the Embedded Controller (EC).
 **Use at your own risk.** The author is not responsible for any potential hardware damage, system instability, or voiding of your manufacturer's warranty. Please read the full disclaimer at the bottom of this page.
 
 > [!CAUTION]
-> **Model Allowlist / Automatic Blocking**
-> The compatibility list in this README is an **allowlist**. If your laptop model is **not listed**, the application will **automatically block usage at startup**. It will show an “Unsupported device” message and block usage without sending EC write commands. This is intentional to prevent unsafe low-level commands on untested or unsupported hardware.
+> **Model Allowlist / Automatic Blocking (Installer + App)**
+> The compatibility list in this README is an **allowlist**. If your laptop model is **not listed**, **both the installer and the application** will block usage automatically. 
+> The installer checks the model **before** downloading GCC, copying files, or making any system changes. The app checks it again at startup. No EC write commands will be sent on unsupported hardware. This is intentional to prevent unsafe low-level commands on untested or unsupported devices.
 
 ## 💻 Primary Test Device
 All core functionality has been fully tested on:
@@ -63,7 +64,7 @@ All core functionality has been fully tested on:
 > The developer currently owns **only one laptop (AORUS 15 9KF)**. All other models listed below are **UNTESTED**. 
 > Because Gigabyte uses different Embedded Controller (EC) implementations and WMI offsets across generations, some functions (RGB, fans, battery) might not work on your specific model. 
 >
-> **The list below is an allowlist.** If your model is **not present in this list**, the app will **automatically block usage at startup**. No EC write commands will be sent. Do not attempt to bypass this check.
+> **The list below is an allowlist.** If your model is **not present in this list**, the installer will abort immediately and the app will **automatically block usage at startup**. No EC write commands will be sent. Do not attempt to bypass this check.
 
 *Note: The application uses dynamic EC probing. If your model is listed below, the app will attempt to read your hardware, but specific write commands (like fan control) may fail or may be safely blocked by the app's test wizard. If your model is **not listed below**, functional usage is automatically blocked at startup.*
 
@@ -104,8 +105,8 @@ All core functionality has been fully tested on:
 - **Timeout Protection:** Max 1–2 second wait for EC/WMI responses to prevent hard freezes.
 - **Safe Testing:** On first launch, the app runs safe read/write tests to verify hardware support.
 - **State Rollback:** Saves PWM, battery limits, and RGB state in RAM. If a crash occurs, settings are reverted on next boot.
-- **Model Allowlist / Auto-Block:** On startup, the app checks the laptop model. If the model is not present in the compatibility list, functional usage is automatically blocked without sending any EC write commands.
-- **Transparent Setup & Cleanup:** The installer checks for required Gigabyte drivers. If missing, it asks for consent to download/install official GCC, verifies the digital signature, and after reboot only disables GCC background services/autostart.
+- **Model Allowlist / Auto-Block:** Both the installer and the app check the laptop model against the same allowlist. Unsupported models are blocked without sending any EC write commands.
+- **Transparent Setup & Cleanup:** The installer checks the model first. If supported, it checks for required Gigabyte drivers. If missing, it asks for consent to download/install official GCC, verifies the digital signature, and after reboot only disables GCC background services/autostart. If GCC is already installed, it offers to disable GCC background services/autostart (with backup for uninstallation).
 
 ## 📥 Installation & Driver Setup
 
@@ -115,35 +116,49 @@ Gigabyte Lite relies on the official **GIGABYTE ACPI WMI driver** (normally inst
 The application itself does **not** bundle or redistribute proprietary GIGABYTE drivers or installers.
 
 ### How the Installer Works
-1. **Environment Check on Startup**
+1. **Model Allowlist Check (Very First Step)**
+   - Reads the laptop model via WMI (`Win32_ComputerSystem.Model`).
+   - Compares it against the built-in supported models allowlist (synchronized with the app).
+   - If the model is **not** in the allowlist: installation aborts immediately, shows an “Unsupported device” message, and **nothing** is downloaded, copied, or changed in the system.
+   - If supported → proceeds to the environment check.
+
+2. **Environment Check on Startup**
    - Checks availability of `GB_WMIACPI_Get` / `GB_WMIACPI_Set` in `root\WMI` (1–2 sec timeout).
    - Checks for `acpimof.dll` and `YccDrvv3.dll` and logs their locations.
-   - If WMI responds and required DLLs are present → proceeds with standard Gigabyte Lite installation.
 
-2. **If Drivers / WMI Are Missing**
+3. **If Drivers/WMI Are Already Present**
+   - Checks whether official GCC is installed (services, scheduled tasks, `Run`/`RunOnce` entries, processes).
+   - If GCC is **not** detected → proceeds with standard Gigabyte Lite installation.
+   - If GCC **is** detected → asks user consent: *“Official GCC is installed. Gigabyte Lite replaces its functions. Disable GCC autostart and background services? (Files and drivers will be kept; you can restore them on uninstall.)”*
+     - **Disable GCC (recommended):** stops GCC services, sets them to Disabled, removes scheduled tasks, `Run`/`RunOnce` entries and shortcuts. Does **not** delete driver files or the “Programs and Features” entry. Saves backup to `%ProgramData%\GigabyteLite\state.json` and sets `gcc_cleanup_performed: true`.
+     - **Leave GCC as is:** no changes to GCC.
+   - Then proceeds with standard Gigabyte Lite installation.
+
+4. **If Drivers / WMI Are Missing**
    - Shows a clear consent dialog: *“Official Gigabyte drivers are required. Download and install GCC automatically (~800 MB)?”*
    - Options: **Download automatically**, **Select ZIP manually**, **Open Gigabyte website**, or **Cancel**.
-   - Automatic download obtains the current official GCC ZIP from Gigabyte (with manual ZIP selection as fallback if the page/link changes).
+   - Automatic download obtains the current official GCC ZIP from Gigabyte (by parsing the official support/utility page; manual ZIP selection as fallback if the page/link changes).
    - The extracted GCC installer is checked for a valid digital signature belonging to **GIGABYTE Technology Co., Ltd.** before launch. Invalid/untrusted files are aborted.
 
-3. **Installing Official GCC**
+5. **Installing Official GCC**
    - Runs the verified official GCC installer.
    - If a reboot is required, the installer saves state and registers a `RunOnce` continuation (`Setup.exe /post-gcc-cleanup`).
 
-4. **After Reboot (`/post-gcc-cleanup`)**
+6. **After Reboot (`/post-gcc-cleanup`)**
    - Waits for WMI to become available and verifies `GB_WMIACPI_Get` responds.
    - Stops and disables GCC background services (sets startup to Disabled) without removing required driver files.
    - Removes GCC scheduled tasks, `Run` / `RunOnce` entries, and Start Menu/Desktop shortcuts.
+   - Saves cleanup backup to `state.json` for future uninstallation.
    - Verifies Gigabyte Lite can access WMI/EC and completes installation.
 
-5. **Transparency**
+7. **Transparency**
    - No hidden actions are performed without user consent.
-   - All download, signature verification, and cleanup steps are logged to `%ProgramData%\GigabyteLite\install.log`.
+   - All download, signature verification, model checks, and cleanup steps are logged to `%ProgramData%\GigabyteLite\install.log`.
 
-### 🗑️Uninstallation
+### 🗑️ Uninstallation
 The Gigabyte Lite uninstaller removes only its own files, services, tasks, and shortcuts. It does **not** automatically remove GIGABYTE Control Center (GCC) or required drivers (`acpimof.dll`, `YccDrvv3.dll`).
 
-Because the installer may have disabled GCC background services and autostart (with user consent), the uninstaller offers:
+If the installer disabled GCC background services/autostart (with user consent), the uninstaller offers:
 - **Restore GCC autostart/services** — restores the state saved before Gigabyte Lite setup.
 - **Leave GCC disabled** — keeps GCC services/autostart off (useful if GCC was installed only for drivers).
 - **Remove GCC completely** — launches the official GIGABYTE uninstaller only after explicit confirmation and a warning that drivers may be removed.
@@ -163,7 +178,7 @@ This software is provided **“as is”**, without warranty of any kind, express
 
 By using this software, you acknowledge that you are interacting with low-level hardware components (Embedded Controller) and, if you choose the automatic driver setup, with third-party software downloaded from GIGABYTE’s official sources. In no event shall the authors or copyright holders be liable for any claim, damages, or other liability arising from, out of, or in connection with the software or its use.
 
-Unsupported laptop models are automatically blocked at startup. Attempts to bypass the model check or force EC commands on unsupported hardware are done entirely at your own risk.
+Unsupported laptop models are automatically blocked by both the installer and the application. Attempts to bypass the model check or force EC commands on unsupported hardware are done entirely at your own risk.
 
 The installer only disables GCC autostart/services after obtaining user consent; it does not hide GCC from Windows “Programs and Features” and does not remove required driver files. Full removal of GCC can be performed by the user through standard Windows tools.
 
