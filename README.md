@@ -142,6 +142,13 @@ The application itself does **not** bundle or redistribute proprietary GIGABYTE 
 
 ---
 
+## 🛡️ Trademark & Affiliation Notice
+
+- **No Affiliation:** This project is an independent, open-source initiative. It is **not** affiliated with, endorsed by, sponsored by, or officially connected to GIGABYTE Technology Co., Ltd.
+- **Trademarks:** “GIGABYTE”, “AORUS”, “AERO”, “GCC”, and related logos/product names are trademarks or registered trademarks of GIGABYTE Technology Co., Ltd. Their use here is for **descriptive and compatibility identification purposes only**.
+- **No Proprietary Code:** This project is written from scratch. It does **not** contain, bundle, or distribute proprietary GIGABYTE code, binaries, or drivers (`acpimof.dll`, `YccDrvv3.dll`, GCC executables, etc.). Official drivers must be obtained from GIGABYTE by the user (or via the installer’s consented download of official GCC).
+- **Purpose:** Created for educational purposes and as a free, lightweight alternative for owners of compatible hardware. Distributed under the MIT License without commercial intent.
+
 ## ⚖️ Disclaimer
 This software is provided **"as is"**, without warranty of any kind, express or implied, including but not limited to the warranties of merchantability, fitness for a particular purpose, and noninfringement. 
 
