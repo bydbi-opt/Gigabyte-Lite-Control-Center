@@ -105,7 +105,7 @@ All core functionality has been fully tested on:
 - **Safe Testing:** On first launch, the app runs safe read/write tests to verify hardware support.
 - **State Rollback:** Saves PWM, battery limits, and RGB state in RAM. If a crash occurs, settings are reverted on next boot.
 - **Model Allowlist / Auto-Block:** On startup, the app checks the laptop model. If the model is not present in the compatibility list, functional usage is automatically blocked without sending any EC write commands.
-- **Transparent Setup & Cleanup:** The installer checks for required Gigabyte drivers. If missing, it asks for consent to download/install official GCC, verifies the digital signature, and after reboot only disables GCC background services/autostart. It does **not** hide GCC from “Programs and Features” or remove required drivers.
+- **Transparent Setup & Cleanup:** The installer checks for required Gigabyte drivers. If missing, it asks for consent to download/install official GCC, verifies the digital signature, and after reboot only disables GCC background services/autostart.
 
 ## 📥 Installation
 *(Instructions and the `.exe` installer will be provided in the V0.1 BETA release).*
