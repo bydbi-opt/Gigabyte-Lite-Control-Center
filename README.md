@@ -3,7 +3,7 @@
 A lightweight, fast, and safe alternative to the original Gigabyte Control Center (GCC). 
 The application communicates directly with the Embedded Controller (EC) via ACPI/WMI, bypassing GCC's heavy background services.
 
-![Overview Screenshot](screenshot.png)
+![Overview Screenshot](screenshot1.png)
 
 ## 🚧 Project Status: Active Development
 **Estimated BETA release date: December 15 - 16.**
