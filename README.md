@@ -148,8 +148,6 @@ Because the installer may have disabled GCC background services and autostart (w
 - **Leave GCC disabled** — keeps GCC services/autostart off (useful if GCC was installed only for drivers).
 - **Remove GCC completely** — launches the official GIGABYTE uninstaller only after explicit confirmation and a warning that drivers may be removed.
 
-Gigabyte Lite never hides GCC from Windows “Programs and Features” and never deletes GCC drivers without user consent.
-
 ---
 
 ## 🛡️ Trademark & Affiliation Notice
