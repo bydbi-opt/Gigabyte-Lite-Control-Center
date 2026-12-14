@@ -37,6 +37,7 @@ All core functionality has been fully tested on:
 - [ ] Advanced Smooth Fan Control (FanControl-like, no steps) & Independent CPU/GPU Curves
 - [ ] Storage / Drive Health & Temperature monitoring (SMART)
 - [ ] Windows System Tweaks & Optimization
+- [ ] **Support for newer 2025+ models (GiMATE ecosystem) — Currently under research (feasibility unconfirmed)**
 
 ## 🌐 Localization (Translations)
 
