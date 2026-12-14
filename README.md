@@ -31,9 +31,9 @@ All core functionality has been fully tested on:
 - [x] MUX Switch toggling (iGPU / dGPU)
 - [x] Battery charge limits (60%, 80%, 100%)
 - [x] RGB Keyboard/Aura lighting control
-- [ ] Ready-made system profiles: Quiet, Balanced, Gaming, Turbo — one-click presets that apply fan mode, Windows power mode, and PL1/PL2 power limits
-- [ ] PL1/PL2 (Power Limits) configuration — applied automatically when selecting ready-made system profiles
-- [ ] Multi-model support (see list below)
+- [x] Ready-made system profiles: Quiet, Balanced, Gaming, Turbo — one-click presets that apply fan mode, Windows power mode, and PL1/PL2 power limits
+- [x] PL1/PL2 (Power Limits) configuration — applied automatically when selecting ready-made system profiles
+- [x] Multi-model support (see list below)
 - [ ] Advanced Smooth Fan Control (FanControl-like, no steps) & Independent CPU/GPU Curves
 - [ ] Storage / Drive Health & Temperature monitoring (SMART)
 - [ ] Windows System Tweaks & Optimization
