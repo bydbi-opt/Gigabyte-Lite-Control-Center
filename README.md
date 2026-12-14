@@ -14,9 +14,13 @@ This software uses low-level commands to the Embedded Controller (EC).
 **Use at your own risk.** The author is not responsible for any potential hardware damage, system instability, or voiding of your manufacturer's warranty. Please read the full disclaimer at the bottom of this page.
 
 > [!CAUTION]
-> **Model Allowlist / Automatic Blocking (Installer + App)**
-> The compatibility list in this README is an **allowlist**. If your laptop model is **not listed**, **both the installer and the application** will block usage automatically. 
-> The installer checks the model **before** downloading GCC, copying files, or making any system changes. The app checks it again at startup. No EC write commands will be sent on unsupported hardware. This is intentional to prevent unsafe low-level commands on untested or unsupported devices.
+> **Automatic Blocking: Model Allowlist + Active GCC Conflict**
+> 
+> **1) Model Allowlist (Installer + App):** The compatibility list in this README is an **allowlist**. If your laptop model is **not listed**, **both the installer and the application** will block usage automatically. The installer checks the model **before** downloading GCC, copying files, or making any system changes. The app checks it again at startup. No EC write commands will be sent on unsupported hardware.
+> 
+> **2) Active GCC Conflict:** If official GCC background services, autostart entries, scheduled tasks, or processes are detected at app startup, **all write actions and profile application are blocked**. The app shows a modal warning and offers to disable GCC again or leave it. If you leave GCC active, Gigabyte Lite remains read-only (monitoring only) and shows a persistent banner until GCC is disabled. This prevents GCC and Gigabyte Lite from fighting over fan, power, and lighting control.
+> 
+> This is intentional to prevent unsafe low-level commands on untested hardware and to avoid conflicts with official GCC services.
 
 ## 💻 Primary Test Device
 All core functionality has been fully tested on:
