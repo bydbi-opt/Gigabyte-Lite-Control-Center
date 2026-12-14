@@ -150,11 +150,14 @@ The application itself does **not** bundle or redistribute proprietary GIGABYTE 
 - **Purpose:** Created for educational purposes and as a free, lightweight alternative for owners of compatible hardware. Distributed under the MIT License without commercial intent.
 
 ## ⚖️ Disclaimer
-This software is provided **"as is"**, without warranty of any kind, express or implied, including but not limited to the warranties of merchantability, fitness for a particular purpose, and noninfringement. 
 
-By using this software, you acknowledge that you are interacting with low-level hardware components (Embedded Controller). In no event shall the authors or copyright holders be liable for any claim, damages, or other liability, whether in an action of contract, tort, or otherwise, arising from, out of, or in connection with the software or the use or other dealings in the software. **You use this software entirely at your own risk.**
+This software is provided **“as is”**, without warranty of any kind, express or implied, including but not limited to the warranties of merchantability, fitness for a particular purpose, and noninfringement.
+
+By using this software, you acknowledge that you are interacting with low-level hardware components (Embedded Controller) and, if you choose the automatic driver setup, with third-party software downloaded from GIGABYTE’s official sources. In no event shall the authors or copyright holders be liable for any claim, damages, or other liability arising from, out of, or in connection with the software or its use.
 
 Unsupported laptop models are automatically blocked at startup. Attempts to bypass the model check or force EC commands on unsupported hardware are done entirely at your own risk.
+
+The installer only disables GCC autostart/services after obtaining user consent; it does not hide GCC from Windows “Programs and Features” and does not remove required driver files. Full removal of GCC can be performed by the user through standard Windows tools.
 
 ## 🐞 Bug Reports & Feedback
 
