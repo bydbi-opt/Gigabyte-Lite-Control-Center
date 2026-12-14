@@ -134,7 +134,6 @@ The application itself does **not** bundle or redistribute proprietary GIGABYTE 
    - Waits for WMI to become available and verifies `GB_WMIACPI_Get` responds.
    - Stops and disables GCC background services (sets startup to Disabled) without removing required driver files.
    - Removes GCC scheduled tasks, `Run` / `RunOnce` entries, and Start Menu/Desktop shortcuts.
-   - **Does not remove** the GCC entry from “Programs and Features” and does **not** delete drivers required by Gigabyte Lite.
    - Verifies Gigabyte Lite can access WMI/EC and completes installation.
 
 5. **Transparency**
