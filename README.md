@@ -16,7 +16,7 @@ This software uses low-level commands to the Embedded Controller (EC).
 > [!CAUTION]
 > **Automatic Blocking: Model Allowlist + Active GCC Conflict**
 > 
-> **1) Model Allowlist (Installer + App):** The compatibility list in this README is an **allowlist**. If your laptop model is **not listed**, **both the installer and the application** will block usage automatically. The installer checks the model **before** downloading GCC, copying files, or making any system changes. The app checks it again at startup. No EC write commands will be sent on unsupported hardware.
+> **1) Model Allowlist (App):** The compatibility list in this README is an **allowlist**. If your laptop model is **not listed**, the application will block usage automatically at startup. The app checks the model before sending any EC commands. No EC write commands will be sent on unsupported hardware.
 > 
 > **2) Active GCC Conflict:** If official GCC background services, autostart entries, scheduled tasks, or processes are detected at app startup, **all write actions and profile application are blocked**. The app shows a modal warning and offers to disable GCC again or leave it. If you leave GCC active, Gigabyte Lite remains read-only (monitoring only) and shows a persistent banner until GCC is disabled. This prevents GCC and Gigabyte Lite from fighting over fan, power, and lighting control.
 > 
