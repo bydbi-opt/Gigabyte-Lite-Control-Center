@@ -140,6 +140,16 @@ The application itself does **not** bundle or redistribute proprietary GIGABYTE 
    - No hidden actions are performed without user consent.
    - All download, signature verification, and cleanup steps are logged to `%ProgramData%\GigabyteLite\install.log`.
 
+### 🗑️Uninstallation
+The Gigabyte Lite uninstaller removes only its own files, services, tasks, and shortcuts. It does **not** automatically remove GIGABYTE Control Center (GCC) or required drivers (`acpimof.dll`, `YccDrvv3.dll`).
+
+Because the installer may have disabled GCC background services and autostart (with user consent), the uninstaller offers:
+- **Restore GCC autostart/services** — restores the state saved before Gigabyte Lite setup.
+- **Leave GCC disabled** — keeps GCC services/autostart off (useful if GCC was installed only for drivers).
+- **Remove GCC completely** — launches the official GIGABYTE uninstaller only after explicit confirmation and a warning that drivers may be removed.
+
+Gigabyte Lite never hides GCC from Windows “Programs and Features” and never deletes GCC drivers without user consent.
+
 ---
 
 ## 🛡️ Trademark & Affiliation Notice
