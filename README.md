@@ -29,7 +29,6 @@ This software sends low-level commands to the Embedded Controller. **Use it at y
 - **Per-model support:** two- or three-fan models, keyboard-only lighting, lightbar models and AORUS 16X projection-light models.
 - **Automatic updates:** checks GitHub Releases first, with a fallback to the `update.json` file in the repository.
 - **C# installer and uninstaller:** no PowerShell scripts are required from the user.
-- **No USB charging while asleep:** the option was removed completely in V0.1 BETA.
 
 ## 💻 Primary test device
 
