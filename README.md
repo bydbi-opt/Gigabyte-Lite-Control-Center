@@ -4,6 +4,8 @@ A lightweight, native Windows alternative to GIGABYTE Control Center (GCC) for s
 
 > **V0.1 BETA** is the first public test build. Core hardware control has been physically tested only on **AORUS 15 9KF**. Other listed models are supported by the built-in model catalog but remain untested by the developer. Please read the warning and known limitations below.
 
+(screenshot1)
+
 ## ⚠️ Important warning
 
 This software sends low-level commands to the Embedded Controller. **Use it at your own risk.** The author is not responsible for hardware damage, data loss, system instability, or warranty issues. Do not bypass the model check or the first-run hardware tests.
