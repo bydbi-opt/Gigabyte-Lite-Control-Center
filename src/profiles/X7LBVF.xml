@@ -1,0 +1,151 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ocsetting>
+	<i9 date="20221109">
+		<one>
+			<id name="pl1" _id="48">38</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">56</id>
+		</one>
+		<two>
+			<id name="pl1" _id="48">45</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">56</id>
+		</two>
+		<three>
+			<id name="pl1" _id="48">55</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">56</id>
+		</three>
+		<four>
+			<id name="pl1" _id="48">62</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">56</id>
+		</four>
+		<five>
+			<id name="pl1" _id="48">70</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">64</id>
+		</five>
+		<six>
+			<id name="pl1" _id="48">80</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">96</id>
+		</six>
+		<dc>
+			<id name="pl1" _id="48">27</id>
+			<id name="pl2" _id="47">45</id>
+			<id name="time" _id="66">56</id>
+		</dc>
+		<dc2>
+			<id name="pl1" _id="48">27</id>
+			<id name="pl2" _id="47">40</id>
+			<id name="time" _id="66">56</id>
+		</dc2>
+	</i9>
+	<i7 date="20221109">
+		<one>
+			<id name="pl1" _id="48">38</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">56</id>
+		</one>
+		<two>
+			<id name="pl1" _id="48">45</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">56</id>
+		</two>
+		<three>
+			<id name="pl1" _id="48">55</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">56</id>
+		</three>
+		<four>
+			<id name="pl1" _id="48">62</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">56</id>
+		</four>
+		<five>
+			<id name="pl1" _id="48">70</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">64</id>
+		</five>
+		<dc>
+			<id name="pl1" _id="48">27</id>
+			<id name="pl2" _id="47">45</id>
+			<id name="time" _id="66">56</id>
+		</dc>
+		<dc2>
+			<id name="pl1" _id="48">27</id>
+			<id name="pl2" _id="47">40</id>
+			<id name="time" _id="66">56</id>
+		</dc2>
+	</i7>
+	<i5 date="20221226">
+		<one>
+			<id name="pl1" _id="48">38</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">56</id>
+		</one>
+		<two>
+			<id name="pl1" _id="48">45</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">56</id>
+		</two>
+		<three>
+			<id name="pl1" _id="48">55</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">56</id>
+		</three>
+		<four>
+			<id name="pl1" _id="48">62</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">56</id>
+		</four>
+		<five>
+			<id name="pl1" _id="48">70</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">64</id>
+		</five>
+		<dc>
+			<id name="pl1" _id="48">27</id>
+			<id name="pl2" _id="47">45</id>
+			<id name="time" _id="66">56</id>
+		</dc>
+		<dc2>
+			<id name="pl1" _id="48">27</id>
+			<id name="pl2" _id="47">40</id>
+			<id name="time" _id="66">56</id>
+		</dc2>
+	</i5>
+  <Gen2 date="20231122">
+    <gate>
+      <eco tj="59"/>
+      <normal tj="60"/>
+      <power tj="58"/>
+      <turbo tj="58"/>
+    </gate>
+    <eco0>
+      <single PL1="55" PL2="100" TAU="56"/>
+      <double PL1="28" PL2="65" TAU="56"/>
+    </eco0>
+    <eco1>
+      <single PL1="15" PL2="30" TAU="56"/>
+      <double PL1="15" PL2="30" TAU="56"/>
+    </eco1>
+    <normal0>
+      <single PL1="70" PL2="120" TAU="56"/>
+      <double PL1="45" PL2="90" TAU="56"/>
+    </normal0>
+    <normal1>
+      <single PL1="45" PL2="56" TAU="56"/>
+      <double PL1="45" PL2="56" TAU="56"/>
+    </normal1>
+    <power>
+      <single PL1="75" PL2="135" TAU="56"/>
+      <double PL1="45" PL2="110" TAU="56"/>
+    </power>
+    <turbo>
+      <single PL1="75" PL2="135" TAU="56"/>
+      <double PL1="45" PL2="110" TAU="56"/>
+    </turbo>
+  </Gen2>
+</ocsetting>

@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ocsetting>
+  <Gen2 date="20231222">
+    <gate>
+      <eco tj="59"/>
+      <normal tj="60"/>
+      <power tj="63"/>
+      <turbo tj="62"/>
+    </gate>
+    <eco0>
+      <single PL1="65" PL2="100" TAU="56"/>
+      <double PL1="30" PL2="65" TAU="56"/>
+    </eco0>
+    <eco1>
+      <single PL1="15" PL2="30" TAU="56"/>
+      <double PL1="15" PL2="30" TAU="56"/>
+    </eco1>
+    <normal0>
+      <single PL1="90" PL2="120" TAU="56"/>
+      <double PL1="35" PL2="90" TAU="56"/>
+    </normal0>
+    <normal1>
+      <single PL1="45" PL2="56" TAU="56"/>
+      <double PL1="45" PL2="56" TAU="56"/>
+    </normal1>
+    <power>
+      <single PL1="110" PL2="135" TAU="56"/>
+      <double PL1="55" PL2="110" TAU="56"/>
+    </power>
+    <turbo>
+      <single PL1="125" PL2="150" TAU="56"/>
+      <double PL1="55" PL2="125" TAU="56"/>
+    </turbo>
+  </Gen2>
+</ocsetting>

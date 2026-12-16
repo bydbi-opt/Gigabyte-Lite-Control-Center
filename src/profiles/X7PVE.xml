@@ -1,0 +1,82 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ocsetting>
+	<i7 date="20211206">
+		<one>
+			<id name="pl1" _id="48">38</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">56</id>
+		</one>
+		<two>
+			<id name="pl1" _id="48">45</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">56</id>
+		</two>
+		<three>
+			<id name="pl1" _id="48">55</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">56</id>
+		</three>
+		<four>
+			<id name="pl1" _id="48">62</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">56</id>
+		</four>
+		<five>
+			<id name="pl1" _id="48">70</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">64</id>
+		</five>
+		<dc>
+			<id name="pl1" _id="48">15</id>
+			<id name="pl2" _id="47">30</id>
+			<id name="time" _id="66">56</id>
+		</dc>
+		<dc2>
+			<id name="pl1" _id="48">45</id>
+			<id name="pl2" _id="47">56.25</id>
+			<id name="time" _id="66">56</id>
+		</dc2>
+	</i7>
+	<i9 date="20220113">
+		<one>
+			<id name="pl1" _id="48">45</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">56</id>
+		</one>
+		<two>
+			<id name="pl1" _id="48">55</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">56</id>
+		</two>
+		<three>
+			<id name="pl1" _id="48">62</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">56</id>
+		</three>
+		<four>
+			<id name="pl1" _id="48">70</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">56</id>
+		</four>
+		<five>
+			<id name="pl1" _id="48">78</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">64</id>
+		</five>
+		<six>
+			<id name="pl1" _id="48">86</id>
+			<id name="pl2" _id="47">115</id>
+			<id name="time" _id="66">64</id>
+		</six>
+		<dc>
+			<id name="pl1" _id="48">15</id>
+			<id name="pl2" _id="47">30</id>
+			<id name="time" _id="66">56</id>
+		</dc>
+		<dc2>
+			<id name="pl1" _id="48">45</id>
+			<id name="pl2" _id="47">56.25</id>
+			<id name="time" _id="66">56</id>
+		</dc2>
+	</i9>
+</ocsetting>

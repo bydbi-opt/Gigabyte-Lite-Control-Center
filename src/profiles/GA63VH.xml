@@ -1,0 +1,43 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ocsetting>
+  <Gen2 date="20250514">
+    <gate>
+      <eco tj="64"/>
+      <normal tj="66"/>
+      <power tj="66"/>
+      <turbo tj="66"/>
+    </gate>
+    <eco0>
+      <single fPPT="65000" sPPT="65000" SPL="20000"/>
+      <double fPPT="65000" sPPT="45000" SPL="20000"/>
+    </eco0>
+    <eco1>
+      <single fPPT="30000" sPPT="30000" SPL="15000"/>
+      <double fPPT="30000" sPPT="30000" SPL="15000"/>
+    </eco1>
+    <eco2>
+      <single fPPT="30000" sPPT="30000" SPL="15000"/>
+      <double fPPT="30000" sPPT="30000" SPL="15000"/>
+    </eco2>
+    <normal0>
+      <single fPPT="80000" sPPT="65000" SPL="25000"/>
+      <double fPPT="80000" sPPT="65000" SPL="25000"/>
+    </normal0>
+    <normal1>
+      <single fPPT="54000" sPPT="54000" SPL="20000"/>
+      <double fPPT="54000" sPPT="54000" SPL="20000"/>
+    </normal1>
+    <normal2>
+      <single fPPT="54000" sPPT="54000" SPL="20000"/>
+      <double fPPT="54000" sPPT="54000" SPL="20000"/>
+    </normal2>
+    <power>
+      <single fPPT="80000" sPPT="80000" SPL="25000"/>
+      <double fPPT="80000" sPPT="65000" SPL="25000"/>
+    </power>
+    <turbo>
+      <single fPPT="80000" sPPT="80000" SPL="25000"/>
+      <double fPPT="80000" sPPT="65000" SPL="25000"/>
+    </turbo>
+  </Gen2>
+</ocsetting>

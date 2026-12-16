@@ -1,0 +1,40 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ocsetting>
+	<i7 date="20210415">
+		<one>
+			<id name="pl1" _id="48">38</id>
+			<id name="pl2" _id="47">109</id>
+			<id name="time" _id="66">56</id>
+		</one>
+		<two>
+			<id name="pl1" _id="48">45</id>
+			<id name="pl2" _id="47">109</id>
+			<id name="time" _id="66">56</id>
+		</two>
+		<three>
+			<id name="pl1" _id="48">52</id>
+			<id name="pl2" _id="47">109</id>
+			<id name="time" _id="66">56</id>
+		</three>
+		<four>
+			<id name="pl1" _id="48">62</id>
+			<id name="pl2" _id="47">109</id>
+			<id name="time" _id="66">56</id>
+		</four>
+		<five>
+			<id name="pl1" _id="48">70</id>
+			<id name="pl2" _id="47">109</id>
+			<id name="time" _id="66">64</id>
+		</five>
+		<dc>
+			<id name="pl1" _id="48">15</id>
+			<id name="pl2" _id="47">30</id>
+			<id name="time" _id="66">56</id>
+		</dc>
+		<dc2>
+			<id name="pl1" _id="48">45</id>
+			<id name="pl2" _id="47">56.25</id>
+			<id name="time" _id="66">56</id>
+		</dc2>
+	</i7>
+</ocsetting>
