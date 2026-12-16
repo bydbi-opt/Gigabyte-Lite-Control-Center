@@ -1,202 +1,206 @@
-# Gigabyte Lite — Lightweight Gigabyte Control Center (GCC) Alternative
+# Gigabyte Lite — V0.1 BETA
 
-A lightweight, fast, and safe alternative to the original Gigabyte Control Center (GCC). 
-The application communicates directly with the Embedded Controller (EC) via ACPI/WMI, bypassing GCC's heavy background services.
+A lightweight, native Windows alternative to GIGABYTE Control Center (GCC) for supported AORUS and AERO laptops. Gigabyte Lite controls the Embedded Controller (EC) directly through the official GIGABYTE ACPI/WMI interface and does not keep GCC background services running.
 
-![Overview Screenshot](screenshot1.png)
+> **V0.1 BETA** is the first public test build. Core hardware control has been physically tested only on **AORUS 15 9KF**. Other listed models are supported by the built-in model catalog but remain untested by the developer. Please read the warning and known limitations below.
 
-## 🚧 Project Status: Active Development
-**Estimated BETA release date: December 15 - 17.**
-The project is currently in active development. Features are being added and tested daily.
+## ⚠️ Important warning
 
-## ⚠️ IMPORTANT WARNING
-This software uses low-level commands to the Embedded Controller (EC). 
-**Use at your own risk.** The author is not responsible for any potential hardware damage, system instability, or voiding of your manufacturer's warranty. Please read the full disclaimer at the bottom of this page.
+This software sends low-level commands to the Embedded Controller. **Use it at your own risk.** The author is not responsible for hardware damage, data loss, system instability, or warranty issues. Do not bypass the model check or the first-run hardware tests.
 
-> [!CAUTION]
-> **Automatic Blocking: Model Allowlist + Active GCC Conflict**
-> 
-> **1) Model Allowlist (App):** The compatibility list in this README is an **allowlist**. If your laptop model is **not listed**, the application will block usage automatically at startup. The app checks the model before sending any EC commands. No EC write commands will be sent on unsupported hardware.
-> 
-> **2) Active GCC Conflict:** If official GCC background services, autostart entries, scheduled tasks, or processes are detected at app startup, **all write actions and profile application are blocked**. The app shows a modal warning and offers to disable GCC again or leave it. If you leave GCC active, Gigabyte Lite remains read-only (monitoring only) and shows a persistent banner until GCC is disabled. This prevents GCC and Gigabyte Lite from fighting over fan, power, and lighting control.
-> 
-> This is intentional to prevent unsafe low-level commands on untested hardware and to avoid conflicts with official GCC services.
-
-## 💻 Primary Test Device
-All core functionality has been fully tested on:
-*   **Model:** AORUS 15 9KF
-*   **CPU:** Intel Core i5-12500H
-*   **GPU:** NVIDIA GeForce RTX 4060 (8GB) / Intel Iris Xe
-*   **RAM:** 16GB DDR5 4800MHz
-*   **Display:** 15.6" 360Hz
-
-## ✨ Supported Features (Roadmap)
-- [x] CPU & GPU Temperature and Fan Speed monitoring
-- [x] Fan profiles (Quiet, Normal, Gaming, Turbo)
-- [x] MUX Switch toggling (iGPU / dGPU)
-- [x] Battery charge limits (60%, 80%, 100%)
-- [x] RGB Keyboard/Aura lighting control
-- [x] Ready-made system profiles: Quiet, Balanced, Gaming, Turbo — one-click presets that apply fan mode, Windows power mode, and PL1/PL2 power limits
-- [x] PL1/PL2 (Power Limits) configuration — applied automatically when selecting ready-made system profiles
-- [x] Multi-model support (see list below)
-- [ ] Advanced Smooth Fan Control (FanControl-like, no steps) & Independent CPU/GPU Curves
-- [ ] Storage / Drive Health & Temperature monitoring (SMART)
-- [ ] Windows System Tweaks & Optimization
-- [ ] **Support for newer 2025+ models (GiMATE ecosystem) — Currently under research (feasibility unconfirmed)**
-
-## 🌐 Localization (Translations)
-
-- [x] 🇬🇧 English (`en`)
-- [x] 🇷🇺 Russian (`ru`)
-- [ ] 🇨🇳 Chinese (Simplified) (`zh-CN`)
-- [ ] 🇪🇸 Spanish (`es`)
-- [ ] 🇧🇷 Portuguese (Brazil) (`pt-BR`)
-- [ ] 🇩🇪 German (`de`)
-- [ ] 🇫🇷 French (`fr`)
-- [ ] 🇯🇵 Japanese (`ja`)
-- [ ] 🇰🇷 Korean (`ko`)
-- [ ] 🇵🇱 Polish (`pl`)
-- [ ] 🇹🇷 Turkish (`tr`)
-- [ ] 🇺🇦 Ukrainian (`uk`)
-- [ ] 🇰🇿 Kazakh (`kk`)
-- [ ] 🇧🇾 Belarusian (`be`)
-
-## 📋 Compatibility & Model Allowlist
-
-> [!WARNING]
-> **NO GUARANTEE OF FULL FUNCTIONALITY + AUTOMATIC BLOCKING**
-> The developer currently owns **only one laptop (AORUS 15 9KF)**. All other models listed below are **UNTESTED**. 
-> Because Gigabyte uses different Embedded Controller (EC) implementations and WMI offsets across generations, some functions (RGB, fans, battery) might not work on your specific model. 
+> **Automatic protection**
 >
-> **The list below is an allowlist.** If your model is **not present in this list**, the installer will abort immediately and the app will **automatically block usage at startup**. No EC write commands will be sent. Do not attempt to bypass this check.
+> 1. **Model allowlist.** The installer and the app check the laptop model before sending any EC write command. An unsupported model is blocked with a blocking dialog.
+> 2. **Active GCC conflict.** If GCC services, scheduled tasks, autostart entries, processes, or shortcuts are detected, every write action is blocked while read-only telemetry remains available. Gigabyte Lite offers to disable GCC background components after explicit confirmation; GCC files and drivers are preserved.
+> 3. **Feature tests.** On first run, Gigabyte Lite offers a hardware test. A feature that fails its test is permanently blocked for safety until the app is reinstalled.
 
-*Note: The application uses dynamic EC probing. If your model is listed below, the app will attempt to read your hardware, but specific write commands (like fan control) may fail or may be safely blocked by the app's test wizard. If your model is **not listed below**, functional usage is automatically blocked at startup.*
+## ✨ What is included in V0.1 BETA
+
+- Native .NET Framework 4.8 WinForms application, one executable, no GCC background services.
+- Dark interface with English and Russian languages; switching language does not require a restart.
+- First-run language selection and an optional guided hardware test.
+- **Overview profiles:** Quiet, Balanced, Gaming and Turbo. A profile combines fan mode, Windows power mode, and the model-specific PL1/PL2 target.
+- **Fans:** Quiet, Normal, Gaming, Turbo, fixed percentage and custom curve modes; live CPU/GPU temperatures and fan RPM.
+- **Power:** Windows power mode selection and CPU power-limit targets where the GIGABYTE power driver is available.
+- **Battery:** charge limit 60%, 80% or 100%, with the limit restored after reboot.
+- **Lighting:** keyboard RGB, lightbar RGB where supported, effects, colors, speed, brightness, direction and zone selection. The off state is restored after reboot.
+- **MUX:** read-only detection in tests and safe switching with a reboot prompt.
+- **Tray and hotkeys:** tray menu, single-instance protection, profile hotkeys, autostart through Task Scheduler with the highest available privileges.
+- **Per-model support:** two- or three-fan models, keyboard-only lighting, lightbar models and AORUS 16X projection-light models.
+- **Automatic updates:** checks GitHub Releases first, with a fallback to the `update.json` file in the repository.
+- **C# installer and uninstaller:** no PowerShell scripts are required from the user.
+- **No USB charging while asleep:** the option was removed completely in V0.1 BETA.
+
+## 💻 Primary test device
+
+| Component | Configuration |
+| --- | --- |
+| Model | AORUS 15 9KF (`X5LBVF`) |
+| CPU | Intel Core i5-12500H |
+| GPU | NVIDIA GeForce RTX 4060 8 GB / Intel Iris Xe |
+| RAM | 16 GB DDR5-4800 |
+| Display | 15.6" 360 Hz |
+
+The physical tests covered EC reads, fan modes, charge limit, MUX reads, keyboard and lightbar RGB, profile application, restart restore, and GCC conflict blocking. PL1/PL2 writes require the GIGABYTE `YccDrvv3` driver, which is normally installed by official GCC; they are not available on a clean Windows installation without that driver.
+
+## 📋 Supported models
+
+The list below is an **allowlist**. If your model is not present, both the installer and the app will block operation. Model detection is normalized for case, extra spaces and common BIOS suffixes.
 
 <details>
-<summary><b>Click to expand the list of theoretically compatible models</b></summary>
+<summary><b>Expand the supported-model list</b></summary>
 
-### AORUS Series
-- AORUS 17 YE5, AORUS 17 XE5, AORUS 17 KE5
-- AORUS 17 YE4, AORUS 17 XE4, AORUS 17 KE4
-- AORUS 15 YE5, AORUS 15 XE5, AORUS 15 KE5
-- AORUS 15 YE4, AORUS 15 XE4, AORUS 15 KE4
-- AORUS 5 SE4, AORUS 5 KE4, AORUS 5 XE4
-- AORUS 17X YES, AORUS 17X XES
-- AORUS 17X AZF, AORUS 17X AXF
-- AORUS 15X ASF, AORUS 15X AKF
-- AORUS 17 BSF, AORUS 17 BKF, AORUS 17 9SF, AORUS 17 9KF, AORUS 17 9MF
-- AORUS 15 BSF, AORUS 15 BKF, AORUS 15 BMF, AORUS 15 9SF, AORUS 15 9KF, AORUS 15 9MF
-- AORUS 17H BXF
-- AORUS 7 9KF, AORUS 7 9MF
-- AORUS 16 BSF, AORUS 16 BKF
-- AORUS 17 BSG 2024, AORUS 17 BKG 2024
+### AORUS
+
+- AORUS 15 9KF, AORUS 15 9MF, AORUS 15 9SF
+- AORUS 15 BKF, AORUS 15 BMF, AORUS 15 BSF
 - AORUS 15 BKG 2024
-- AORUS 17X AZG 2024, AORUS 17X AXG 2024
-- AORUS 16X ASG 2024, AORUS 16X AKG 2024, AORUS 16X 9SG 2024, AORUS 16X 9KG 2024
+- AORUS 15 KE4, AORUS 15 KE5, AORUS 15 XE4, AORUS 15 XE5, AORUS 15 YE4, AORUS 15 YE5
+- AORUS 15X AKF, AORUS 15X ASF
+- AORUS 16 BKF, AORUS 16 BSF
+- AORUS 16X 9KG 2024, AORUS 16X 9SG 2024, AORUS 16X AKG 2024, AORUS 16X ASG 2024
+- AORUS 17 9KF, AORUS 17 9MF, AORUS 17 9SF
+- AORUS 17 BKF, AORUS 17 BSF, AORUS 17 BKG 2024, AORUS 17 BSG 2024
+- AORUS 17 KE4, AORUS 17 KE5, AORUS 17 XE4, AORUS 17 XE5, AORUS 17 YE4, AORUS 17 YE5
+- AORUS 17H BXF
+- AORUS 17X AXF, AORUS 17X AZF
+- AORUS 17X AXG 2024, AORUS 17X AZG 2024
+- AORUS 17X XES, AORUS 17X YES
+- AORUS 5 KE4, AORUS 5 SE4, AORUS 5 XE4
+- AORUS 7 9KF, AORUS 7 9MF
 
-### AERO Series
-- AERO 16 YE5, AERO 16 XE5, AERO 16 KE5
-- AERO 5 XE4, AERO 5 KE4
-- AERO 17 YE5, AERO 17 XE5, AERO 17 KE5
-- AERO 16 YE4, AERO 16 XE4, AERO 16 KE4
+### AERO
+
+- AERO 14 OLED 9MF, AERO 14 OLED BMF
+- AERO 16 KE4, AERO 16 KE5, AERO 16 XE4, AERO 16 XE5, AERO 16 YE4, AERO 16 YE5
 - AERO 16 OLED (2023), AERO 16 OLED BSF, AERO 16 OLED BKF
-- AERO 14 OLED BMF, AERO 14 OLED 9MF
+- AERO 17 KE5, AERO 17 XE5, AERO 17 YE5
+- AERO 5 KE4, AERO 5 XE4
+
 </details>
 
-## 🛠 Technical Details
-- Communicates via the **Gigabyte ACPI WMI interface** (`GB_WMIACPI_Get` / `GB_WMIACPI_Set` in `root\WMI`), registered by the official Gigabyte MOF/ACPI driver.
-- Does **not** directly load or redistribute proprietary GIGABYTE binaries such as `acpimof.dll` or `YccDrvv3.dll`.
-- **Timeout Protection:** Max 1–2 second wait for EC/WMI responses to prevent hard freezes.
-- **Safe Testing:** On first launch, the app runs safe read/write tests to verify hardware support.
-- **State Rollback:** Saves PWM, battery limits, and RGB state in RAM. If a crash occurs, settings are reverted on next boot.
-- **Model Allowlist / Auto-Block:** Both the installer and the app check the laptop model against the same allowlist. Unsupported models are blocked without sending any EC write commands.
-- **Transparent Setup & Cleanup:** The installer checks the model first. If supported, it checks for required Gigabyte drivers. If missing, it asks for consent to download/install official GCC, verifies the digital signature, and after reboot only disables GCC background services/autostart. If GCC is already installed, it offers to disable GCC background services/autostart (with backup for uninstallation).
+> **Fan and lighting capabilities** are assigned per model in the built-in catalog. Three-fan models and lightbar models are listed in `src/ModelCatalog.cs`. AORUS 16X 2024 models use the projection-light layout; the exact projection HID protocol has not been verified on physical hardware yet.
 
-## 📥 Installation & Driver Setup
+## 🌐 Languages
 
-### ⚠️ Driver Requirement
-Gigabyte Lite relies on the official **GIGABYTE ACPI WMI driver** (normally installed with GIGABYTE Control Center / GCC). Without it, communication with the Embedded Controller (EC) is unavailable.
+- English (`en`) — default
+- Russian (`ru`)
 
-The application itself does **not** bundle or redistribute proprietary GIGABYTE drivers or installers.
+The language can be changed in Settings and applies immediately to the main window and menus. More languages are planned after V0.1 BETA.
 
-### How the Installer Works
-1. **Model Allowlist Check (Very First Step)**
-   - Reads the laptop model via WMI (`Win32_ComputerSystem.Model`).
-   - Compares it against the built-in supported models allowlist (synchronized with the app).
-   - If the model is **not** in the allowlist: installation aborts immediately, shows an “Unsupported device” message, and **nothing** is downloaded, copied, or changed in the system.
-   - If supported → proceeds to the environment check.
+## 📥 Installation
 
-2. **Environment Check on Startup**
-   - Checks availability of `GB_WMIACPI_Get` / `GB_WMIACPI_Set` in `root\WMI` (1–2 sec timeout).
-   - Checks for `acpimof.dll` and `YccDrvv3.dll` and logs their locations.
+1. Run `GigabyteLiteSetup.exe` as administrator.
+2. The installer checks the laptop model **before** touching WMI, drivers or the network. An unsupported model is blocked and nothing is changed.
+3. The environment check verifies the GIGABYTE WMI classes and locates `acpimof.dll` and `YccDrvv3.dll` without modifying them.
+4. If the required GIGABYTE components are missing, the installer offers:
+   - automatic download of the official GCC package from GIGABYTE;
+   - manual selection of a GCC ZIP file;
+   - opening the official GIGABYTE support page;
+   - cancelling without changes.
+   If WMI and `acpimof.dll` are present but `YccDrvv3.dll` is missing, the same dialog is shown because PL1/PL2 need that driver. In this case **Continue without GCC** installs Gigabyte Lite with fans, power mode, battery, lighting and MUX working; PL1/PL2 remain unavailable until official GCC is installed.
+5. Before running an official GCC installer, its Authenticode signature and publisher are verified. Unsigned or untrusted files are not launched.
+6. If GCC requires a reboot, the installer registers a one-time continuation and resumes cleanup after the next sign-in.
+7. After installation, the app starts and offers language selection and the hardware test on first run.
 
-3. **If Drivers/WMI Are Already Present**
-   - Checks whether official GCC is installed (services, scheduled tasks, `Run`/`RunOnce` entries, processes).
-   - If GCC is **not** detected → proceeds with standard Gigabyte Lite installation.
-   - If GCC **is** detected → asks user consent: *“Official GCC is installed. Gigabyte Lite replaces its functions. Disable GCC autostart and background services? (Files and drivers will be kept; you can restore them on uninstall.)”*
-     - **Disable GCC (recommended):** stops GCC services, sets them to Disabled, removes scheduled tasks, `Run`/`RunOnce` entries and shortcuts. Does **not** delete driver files or the “Programs and Features” entry. Saves backup to `%ProgramData%\GigabyteLite\state.json` and sets `gcc_cleanup_performed: true`.
-     - **Leave GCC as is:** no changes to GCC.
-   - Then proceeds with standard Gigabyte Lite installation.
+The installer does **not** bundle, copy or redistribute `acpimof.dll`, `YccDrvv3.dll`, GCC executables or GIGABYTE drivers. Only the official GCC installer obtained from GIGABYTE can install those components, after user consent.
 
-4. **If Drivers / WMI Are Missing**
-   - Shows a clear consent dialog: *“Official Gigabyte drivers are required. Download and install GCC automatically (~800 MB)?”*
-   - Options: **Download automatically**, **Select ZIP manually**, **Open Gigabyte website**, or **Cancel**.
-   - Automatic download obtains the current official GCC ZIP from Gigabyte (by parsing the official support/utility page; manual ZIP selection as fallback if the page/link changes).
-   - The extracted GCC installer is checked for a valid digital signature belonging to **GIGABYTE Technology Co., Ltd.** before launch. Invalid/untrusted files are aborted.
+### GCC cleanup during setup
 
-5. **Installing Official GCC**
-   - Runs the verified official GCC installer.
-   - If a reboot is required, the installer saves state and registers a `RunOnce` continuation (`Setup.exe /post-gcc-cleanup`).
+If official GCC is already installed, setup can disable its services and autostart **after confirmation**. The cleanup:
 
-6. **After Reboot (`/post-gcc-cleanup`)**
-   - Waits for WMI to become available and verifies `GB_WMIACPI_Get` responds.
-   - Stops and disables GCC background services (sets startup to Disabled) without removing required driver files.
-   - Removes GCC scheduled tasks, `Run` / `RunOnce` entries, and Start Menu/Desktop shortcuts.
-   - Saves cleanup backup to `state.json` for future uninstallation.
-   - Verifies Gigabyte Lite can access WMI/EC and completes installation.
+- stops and disables GCC services;
+- removes GCC scheduled tasks, `Run`/`RunOnce` entries and shortcuts;
+- preserves driver files, driver folders and GCC's entry in **Programs and Features**;
+- stores the previous state in `%ProgramData%\GigabyteLite\state.json`;
+- logs every step to `%ProgramData%\GigabyteLite\install.log`.
 
-7. **Transparency**
-   - No hidden actions are performed without user consent.
-   - All download, signature verification, model checks, and cleanup steps are logged to `%ProgramData%\GigabyteLite\install.log`.
+No cleanup happens silently. If the user leaves GCC enabled, Gigabyte Lite starts in read-only/blocked mode and explains why.
 
-### 🗑️ Uninstallation
-The Gigabyte Lite uninstaller removes only its own files, services, tasks, and shortcuts. It does **not** automatically remove GIGABYTE Control Center (GCC) or required drivers (`acpimof.dll`, `YccDrvv3.dll`).
+## 🗑️ Uninstallation
 
-If the installer disabled GCC background services/autostart (with user consent), the uninstaller offers:
-- **Restore GCC autostart/services** — restores the state saved before Gigabyte Lite setup.
-- **Leave GCC disabled** — keeps GCC services/autostart off (useful if GCC was installed only for drivers).
-- **Remove GCC completely** — launches the official GIGABYTE uninstaller only after explicit confirmation and a warning that drivers may be removed.
+Use **Settings → Apps → Installed apps → Gigabyte Lite → Uninstall**, or run the installed `GigabyteLiteSetup.exe /uninstall`.
 
----
+The uninstaller removes Gigabyte Lite files, its scheduled task, shortcuts and registry entry. It never deletes GIGABYTE driver files or `acpimof.dll`.
 
-## 🛡️ Trademark & Affiliation Notice
+If Gigabyte Lite previously disabled GCC, the uninstaller reads `state.json` and offers:
 
-- **No Affiliation:** This project is an independent, open-source initiative. It is **not** affiliated with, endorsed by, sponsored by, or officially connected to GIGABYTE Technology Co., Ltd.
-- **Trademarks:** “GIGABYTE”, “AORUS”, “AERO”, “GCC”, and related logos/product names are trademarks or registered trademarks of GIGABYTE Technology Co., Ltd. Their use here is for **descriptive and compatibility identification purposes only**.
-- **No Proprietary Code:** This project is written from scratch. It does **not** contain, bundle, or distribute proprietary GIGABYTE code, binaries, or drivers (`acpimof.dll`, `YccDrvv3.dll`, GCC executables, etc.). Official drivers must be obtained from GIGABYTE by the user (or via the installer’s consented download of official GCC).
-- **Purpose:** Created for educational purposes and as a free, lightweight alternative for owners of compatible hardware. Distributed under the MIT License without commercial intent.
+- **Restore GCC** — restore the saved services, tasks and autostart entries;
+- **Keep GCC disabled (recommended)** — do not touch GCC files, services or drivers;
+- **Remove GCC completely** — launch the official GIGABYTE uninstaller after an explicit warning;
+- **Cancel** — keep Gigabyte Lite installed.
+
+The uninstall log is copied to `%TEMP%\GigabyteLite-uninstall.log` before local app data is removed.
+
+## 🛠️ Technical details
+
+- **EC access:** `root\WMI` classes `GB_WMIACPI_Get` and `GB_WMIACPI_Set`.
+- **Timeouts:** every EC/WMI command has a 1–2 second timeout; the app never waits indefinitely.
+- **Snapshot and restore:** before hardware tests, fan/PWM state, charge limit, RGB color and PL1/PL2 values are captured. Failed tests are rolled back, and a pending restore is applied on the next launch.
+- **Feature gates:** Unknown → test offered; Passed → feature enabled; Failed → feature permanently blocked.
+- **GCC runtime guard:** checked on every app launch. While GCC is active, all write actions are blocked and a permanent banner is shown. After a successful disable, the active profile is applied again.
+- **State files:** runtime settings live in `%ProgramData%\GigabyteLite\settings.json`; shared GCC state lives in `state.json`; logs are written to the same folder.
+- **Privileges:** the app runs elevated through the `GigabyteLite` scheduled task with `RunLevel Highest` and an interactive token.
+- **Single instance:** `Global\GigabyteLite.SingleInstance`.
+- **No hidden changes:** Gigabyte Lite does not disable UAC or Defender, does not install telemetry, and does not execute unsigned installers.
+
+## 🔨 Building from source
+
+Requirements:
+
+- Windows 10/11;
+- .NET Framework 4.8;
+- the bundled Roslyn compiler in `tools\csc`;
+- PowerShell 5.1 or newer.
+
+From the source folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+```
+
+The build produces:
+
+- `dist\GigabyteLite.exe`
+- `dist\GigabyteLiteSetup.exe`
+
+The `setup` folder contains the C# installer/uninstaller sources. The app and setup share `GccManager.cs`, `ModelCatalog.cs`, `Localization.cs` and `Logger.cs`, so the model allowlist and GCC state format stay synchronized.
+
+## 🐞 Bug reports and feedback
+
+Please include:
+
+- laptop model and BIOS version;
+- Windows version;
+- Gigabyte Lite version (V0.1 BETA);
+- steps to reproduce;
+- the relevant log file:
+  - `%ProgramData%\GigabyteLite\GigabyteLite.log`
+  - `%ProgramData%\GigabyteLite\install.log`
+  - `%ProgramData%\GigabyteLite\uninstall.log`
+  - `%TEMP%\GigabyteLite-uninstall.log`
+
+## ⚠️ Known limitations in V0.1 BETA
+
+- Only **AORUS 15 9KF** has been physically tested. Other models may have incomplete fan, lighting or battery support.
+- AORUS 16X projection-light support is implemented using the lightbar HID path and is not yet verified on hardware.
+- PL1/PL2 writes require the GIGABYTE `YccDrvv3` power driver installed by official GCC. Without it, profiles still apply fan mode and Windows power mode, but PL values are not changed.
+- Automatic parsing of the GIGABYTE support page may fail because the site can reject automated requests; the manual ZIP and “Open website” options are the fallback.
+- The GitHub repository may not have published releases yet; when it does, update checks also support `update.json` in the repository root.
+- The app is not affiliated with GIGABYTE and does not bypass Windows security features.
+
+## 🛡️ Trademark and affiliation notice
+
+- This is an independent project. It is **not affiliated with, endorsed by, sponsored by, or officially connected to** GIGABYTE Technology Co., Ltd.
+- “GIGABYTE”, “AORUS”, “AERO”, “GCC” and related names are trademarks or registered trademarks of GIGABYTE Technology Co., Ltd. They are used here only to describe compatibility.
+- No proprietary GIGABYTE code, binaries or drivers are bundled or redistributed. Official drivers must be obtained from GIGABYTE, or installed by the official GCC package after explicit user consent.
 
 ## ⚖️ Disclaimer
 
-This software is provided **“as is”**, without warranty of any kind, express or implied, including but not limited to the warranties of merchantability, fitness for a particular purpose, and noninfringement.
+This software is provided **“as is”**, without warranty of any kind, express or implied, including but not limited to the warranties of merchantability, fitness for a particular purpose and noninfringement.
 
-By using this software, you acknowledge that you are interacting with low-level hardware components (Embedded Controller) and, if you choose the automatic driver setup, with third-party software downloaded from GIGABYTE’s official sources. In no event shall the authors or copyright holders be liable for any claim, damages, or other liability arising from, out of, or in connection with the software or its use.
-
-Unsupported laptop models are automatically blocked by both the installer and the application. Attempts to bypass the model check or force EC commands on unsupported hardware are done entirely at your own risk.
-
-The installer only disables GCC autostart/services after obtaining user consent; it does not hide GCC from Windows “Programs and Features” and does not remove required driver files. Full removal of GCC can be performed by the user through standard Windows tools.
-
-## 🐞 Bug Reports & Feedback
-
-Bug reports and feedback are welcome. If you find a bug, please open an issue via the **Issues** tab:
-
-👉 [Open an Issue](../../issues)
-
-When reporting a bug, please include:
-- Your laptop model
-- App version
-- Steps to reproduce the issue
-- Screenshots or logs (if available)
+By using this software, you acknowledge that you are interacting with low-level hardware components (the Embedded Controller) and, if you choose automatic driver setup, with third-party software downloaded from GIGABYTE's official sources. In no event shall the authors or copyright holders be liable for any claim, damages or other liability arising from, out of, or in connection with the software or its use.
 
 ## 📄 License
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+MIT License. See [LICENSE](LICENSE) for the full text.
