@@ -204,7 +204,6 @@ Please include:
 - PL1/PL2 writes require the GIGABYTE `YccDrvv3` power driver installed by official GCC. Without it, profiles still apply fan mode and Windows power mode, but PL values are not changed.
 - Automatic parsing of the GIGABYTE support page may fail because the site can reject automated requests; the manual ZIP and "Open website" options are the fallback.
 - Continuation of setup after a GCC-triggered reboot has not been verified end-to-end. If Windows restarts during official GCC setup, launch Gigabyte Lite or re-run setup afterwards to finish GCC cleanup; the app also blocks EC writes while GCC is active.
-- The GitHub repository's latest published release is `V0.1-BETA`; V0.2 BETA source and release assets must be published separately. Until then update checks compare against the versions published on GitHub.
 - The app is not affiliated with GIGABYTE and does not bypass Windows security features.
 
 ## 🛡️ Trademark and affiliation notice
