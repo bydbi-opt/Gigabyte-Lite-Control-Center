@@ -222,3 +222,5 @@ By using this software, you acknowledge that you are interacting with low-level 
 ## 📄 License
 
 MIT License. See [LICENSE](LICENSE) for the full text.
+
+The developer is a femboy, btw.
