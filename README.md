@@ -1,8 +1,8 @@
-# Gigabyte Lite — V0.1 BETA
+# Gigabyte Lite — V0.2 BETA
 
 A lightweight, native Windows alternative to GIGABYTE Control Center (GCC) for supported AORUS and AERO laptops. Gigabyte Lite controls the Embedded Controller (EC) directly through the official GIGABYTE ACPI/WMI interface and does not keep GCC background services running.
 
-> **V0.1 BETA** is the first public test build. Core hardware control has been physically tested only on **AORUS 15 9KF**. Other listed models are supported by the built-in model catalog but remain untested by the developer. Please read the warning and known limitations below.
+> **V0.2 BETA** adds two selectable fan-control types: the classic GCC-like control and independent closed-loop CPU/GPU fan curves. Core hardware control, including the independent fan mode, has been physically tested only on **AORUS 15 9KF**. Other listed models are supported by the built-in model catalog but remain untested by the developer. Please read the warning and known limitations below.
 
 ## ⚠️ Important warning
 
@@ -14,13 +14,15 @@ This software sends low-level commands to the Embedded Controller. **Use it at y
 > 2. **Active GCC conflict.** If GCC services, scheduled tasks, autostart entries, processes, or shortcuts are detected, every write action is blocked while read-only telemetry remains available. Gigabyte Lite offers to disable GCC background components after explicit confirmation; GCC files and drivers are preserved.
 > 3. **Feature tests.** On first run, Gigabyte Lite offers a hardware test. A feature that fails its test is permanently blocked for safety until the app is reinstalled.
 
-## ✨ What is included in V0.1 BETA
+## ✨ What is included in V0.2 BETA
 
 - Native .NET Framework 4.8 WinForms application, one executable, no GCC background services.
 - Dark interface with English and Russian languages; switching language does not require a restart.
 - First-run language selection and an optional guided hardware test.
-- **Overview profiles:** Quiet, Balanced, Gaming and Turbo. A profile combines fan mode, Windows power mode, and the model-specific PL1/PL2 target.
-- **Fans:** Quiet, Normal, Gaming, Turbo, fixed percentage and custom curve modes; live CPU/GPU temperatures and fan RPM.
+- **Overview profiles:** Quiet, Balanced, Gaming and Turbo. In the classic fan mode a profile combines fan mode, Windows power mode and the model-specific PL1/PL2 target; in the independent fan mode a profile changes only the Windows power mode and PL1/PL2, while the fans keep following their CPU/GPU curves.
+- **Fans — two selectable fan-control types:**
+  - **Classic (as in GCC):** Quiet, Normal, Gaming, Turbo, fixed percentage and 15-point custom EC curve modes; live CPU/GPU temperatures and fan RPM. This is the default and matches the V0.1 behavior.
+  - **Independent fans (CPU/GPU):** closed-loop control where the CPU fan follows only CPU temperature and the GPU fan follows only GPU temperature. Each fan has its own 15-point curve (30–100 °C, 25–100%). Duties are interpolated linearly and written to the EC smoothly every 0.5 s only when the target changes — there is no stepped EC curve. On models with more than two fans, Fan3/Fan4 receive the higher of the CPU/GPU duties.
 - **Power:** Windows power mode selection and CPU power-limit targets where the GIGABYTE power driver is available.
 - **Battery:** charge limit 60%, 80% or 100%, with the limit restored after reboot.
 - **Lighting:** keyboard RGB, lightbar RGB where supported, effects, colors, speed, brightness, direction and zone selection. The off state is restored after reboot.
@@ -29,6 +31,7 @@ This software sends low-level commands to the Embedded Controller. **Use it at y
 - **Per-model support:** two- or three-fan models, keyboard-only lighting, lightbar models and AORUS 16X projection-light models.
 - **Automatic updates:** checks GitHub Releases first, with a fallback to the `update.json` file in the repository.
 - **C# installer and uninstaller:** no PowerShell scripts are required from the user.
+- **No USB charging while asleep:** the option was removed completely.
 
 ## 💻 Primary test device
 
@@ -40,7 +43,19 @@ This software sends low-level commands to the Embedded Controller. **Use it at y
 | RAM | 16 GB DDR5-4800 |
 | Display | 15.6" 360 Hz |
 
-The physical tests covered EC reads, fan modes, charge limit, MUX reads, keyboard and lightbar RGB, profile application, restart restore, and GCC conflict blocking. PL1/PL2 writes require the GIGABYTE `YccDrvv3` driver, which is normally installed by official GCC; they are not available on a clean Windows installation without that driver.
+The physical tests covered EC reads, fan modes, independent CPU/GPU fan control, charge limit, MUX reads, keyboard and lightbar RGB, profile application, restart restore, resume from sleep, and GCC conflict blocking. On the AORUS 15 9KF the independent-mode tachometer channels are swapped (the first EC RPM channel reports the GPU fan and the second reports the CPU fan); the app maps them correctly for this model. PL1/PL2 writes require the GIGABYTE `YccDrvv3` driver, which is normally installed by official GCC; they are not available on a clean Windows installation without that driver.
+
+## 🌀 Independent fan control in detail
+
+- **Isolation:** the CPU fan is driven only by CPU temperature and the CPU curve; the GPU fan is driven only by GPU temperature and the GPU curve. Neither curve reads the other temperature.
+- **Curves:** 15 monotonic points per fan, temperatures 30–100 °C and duties 25–100%. Points can be dragged on the chart or reset to the default curve.
+- **Smooth regulation:** the target duty is linearly interpolated and the closed-loop controller runs in the background every ~0.5 s, writing the EC only when the duty changes, so fan speed changes are smooth instead of following a stepped EC curve.
+- **Switching modes:** selecting "Classic" stops the independent loop and restores the classic fan controls. Selecting "Independent" starts the closed-loop controller with the saved CPU/GPU curves.
+- **Profiles in independent mode:** Overview profile cards keep setting the Windows power mode and PL1/PL2 target, but do not replace the fan curves. Classic presets, fixed speed, the 15-point EC curve and fan-preset hotkeys are disabled while independent control is active.
+- **Startup:** when "Restore fan profile on start" is enabled, the saved independent controller starts automatically with the saved curves. If restoring was skipped (for example, by a test snapshot) or disabled, the Fans page shows that independent control is not running and offers "Apply curves".
+- **Sleep and exit safety:** after resume from sleep the app reapplies the settings and resumes the independent loop. On a normal exit or Windows shutdown the fans are returned to automatic EC control (`SetFixedFanStatus=0`, `SetStepFanStatus=0`, `SetAutoFanStatus=1`, `SetNvThermalTarget=0`) if the independent loop was active. If GCC is active (or EC writes fail), the automatic restore is skipped and the GCC guard stays in control.
+- **GCC conflict:** while GCC is active, the independent loop pauses and all EC writes remain blocked; when GCC is deactivated, control resumes with the saved curves.
+- **Settings migration:** existing V0.1 settings are upgraded automatically (`SettingsVersion` 4) and stay in the classic GCC-like fan mode until you select the independent mode.
 
 ## 📋 Supported models
 
@@ -78,14 +93,14 @@ The list below is an **allowlist**. If your model is not present, both the insta
 
 </details>
 
-> **Fan and lighting capabilities** are assigned per model in the built-in catalog. Three-fan models and lightbar models are listed in `src/ModelCatalog.cs`. AORUS 16X 2024 models use the projection-light layout; the exact projection HID protocol has not been verified on physical hardware yet.
+> **Fan and lighting capabilities** are assigned per model in the built-in catalog. Three-fan models, lightbar models and tachometer/RPM channel mappings are listed in `src/ModelCatalog.cs`. AORUS 16X 2024 models use the projection-light layout; the exact projection HID protocol has not been verified on physical hardware yet.
 
 ## 🌐 Languages
 
 - English (`en`) — default
 - Russian (`ru`)
 
-The language can be changed in Settings and applies immediately to the main window and menus. More languages are planned after V0.1 BETA.
+The language can be changed in Settings and applies immediately to the main window and menus. More languages are planned after V0.2 BETA.
 
 ## 📥 Installation
 
@@ -135,10 +150,11 @@ The uninstall log is copied to `%TEMP%\GigabyteLite-uninstall.log` before local 
 
 - **EC access:** `root\WMI` classes `GB_WMIACPI_Get` and `GB_WMIACPI_Set`.
 - **Timeouts:** every EC/WMI command has a 1–2 second timeout; the app never waits indefinitely.
-- **Snapshot and restore:** before hardware tests, fan/PWM state, charge limit, RGB color and PL1/PL2 values are captured. Failed tests are rolled back, and a pending restore is applied on the next launch.
+- **Snapshot and restore:** before hardware tests, fan/PWM state, charge limit, RGB color and PL1/PL2 values are captured. Failed tests are rolled back, and a pending restore is applied on the next launch. Independent-mode snapshots hold the EC in a safe state during tests and the saved settings reapply the independent curves afterwards.
 - **Feature gates:** Unknown → test offered; Passed → feature enabled; Failed → feature permanently blocked.
-- **GCC runtime guard:** checked on every app launch. While GCC is active, all write actions are blocked and a permanent banner is shown. After a successful disable, the active profile is applied again.
-- **State files:** runtime settings live in `%ProgramData%\GigabyteLite\settings.json`; shared GCC state lives in `state.json`; logs are written to the same folder.
+- **GCC runtime guard:** checked on every app launch and before hardware actions. While GCC is active, all write actions are blocked and a permanent banner is shown. After a successful disable, the active profile is applied again.
+- **Independent fan controller:** runs in the background (about every 0.5 s), reads CPU/GPU temperature and PWM, calculates the 15-point curve target with linear interpolation, and writes only changed duties. On AORUS 15 9KF (`X5LBVF`) the two EC RPM channels are swapped, so the app maps them to the correct CPU/GPU fan. Exit and shutdown return the fans to automatic EC control; `WM_POWERBROADCAST` resume reapplies the saved settings.
+- **State files:** runtime settings live in `%ProgramData%\GigabyteLite\settings.json` (`SettingsVersion` 4 in V0.2); shared GCC state lives in `state.json`; logs are written to the same folder.
 - **Privileges:** the app runs elevated through the `GigabyteLite` scheduled task with `RunLevel Highest` and an interactive token.
 - **Single instance:** `Global\GigabyteLite.SingleInstance`.
 - **No hidden changes:** Gigabyte Lite does not disable UAC or Defender, does not install telemetry, and does not execute unsigned installers.
@@ -171,7 +187,7 @@ Please include:
 
 - laptop model and BIOS version;
 - Windows version;
-- Gigabyte Lite version (V0.1 BETA);
+- Gigabyte Lite version (V0.2 BETA) and fan-control type (Classic or Independent);
 - steps to reproduce;
 - the relevant log file:
   - `%ProgramData%\GigabyteLite\GigabyteLite.log`
@@ -179,13 +195,16 @@ Please include:
   - `%ProgramData%\GigabyteLite\uninstall.log`
   - `%TEMP%\GigabyteLite-uninstall.log`
 
-## ⚠️ Known limitations in V0.1 BETA
+## ⚠️ Known limitations in V0.2 BETA
 
-- Only **AORUS 15 9KF** has been physically tested. Other models may have incomplete fan, lighting or battery support.
+- Only **AORUS 15 9KF** has been physically tested, including classic and independent fan control. Other models may have incomplete fan, lighting or battery support.
+- On models with more than two fans, the Fan3/Fan4 duties in independent mode (the higher of the CPU and GPU duties) have not been verified on hardware. The RPM channel swap is enabled only for the AORUS 15 9KF (`X5LBVF`); the direct mapping assumed for other models is unverified.
+- Independent mode drives the fans through EC fixed-duty commands. A normal exit, Windows shutdown or resume from sleep restores automatic EC control, but if the process is killed forcibly that cleanup is skipped — start Gigabyte Lite again to restore saved control.
 - AORUS 16X projection-light support is implemented using the lightbar HID path and is not yet verified on hardware.
 - PL1/PL2 writes require the GIGABYTE `YccDrvv3` power driver installed by official GCC. Without it, profiles still apply fan mode and Windows power mode, but PL values are not changed.
-- Automatic parsing of the GIGABYTE support page may fail because the site can reject automated requests; the manual ZIP and “Open website” options are the fallback.
-- The GitHub repository may not have published releases yet; when it does, update checks also support `update.json` in the repository root.
+- Automatic parsing of the GIGABYTE support page may fail because the site can reject automated requests; the manual ZIP and "Open website" options are the fallback.
+- Continuation of setup after a GCC-triggered reboot has not been verified end-to-end. If Windows restarts during official GCC setup, launch Gigabyte Lite or re-run setup afterwards to finish GCC cleanup; the app also blocks EC writes while GCC is active.
+- The GitHub repository's latest published release is `V0.1-BETA`; V0.2 BETA source and release assets must be published separately. Until then update checks compare against the versions published on GitHub.
 - The app is not affiliated with GIGABYTE and does not bypass Windows security features.
 
 ## 🛡️ Trademark and affiliation notice
