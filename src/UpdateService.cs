@@ -309,7 +309,7 @@ namespace GigabyteLite
             bool newer = info.Numeric > current;
             if (!newer && info.Numeric == current)
             {
-                // V0.1 BETA → стабильная V0.1 без суффикса считается обновлением.
+                // Бета-сборка V0.x BETA → стабильная V0.x без суффикса считается обновлением.
                 bool currentBeta = AppInfo.Version.IndexOf("beta", StringComparison.OrdinalIgnoreCase) >= 0;
                 bool remoteBeta = (info.Tag ?? "").IndexOf("beta", StringComparison.OrdinalIgnoreCase) >= 0 ||
                     (info.Tag ?? "").IndexOf("pre", StringComparison.OrdinalIgnoreCase) >= 0;
@@ -322,9 +322,8 @@ namespace GigabyteLite
 
         private static Version CurrentVersion()
         {
-            // Версия приложения хранится в AppInfo.Version (V0.1 BETA).
-            // AssemblyVersion обновлять не нужно — при смене версии правится
-            // только одна константа.
+            // Версия приложения хранится в AppInfo.Version (V0.2 BETA).
+            // AssemblyVersion держим синхронно как резервный источник.
             Version parsed = ParseVersion(AppInfo.Version);
             if (parsed != null) return parsed;
             try
@@ -333,7 +332,7 @@ namespace GigabyteLite
                 if (v != null) return v;
             }
             catch { }
-            return new Version(0, 1, 0, 0);
+            return new Version(0, 2, 0, 0);
         }
 
         private static Version ParseVersion(string text)

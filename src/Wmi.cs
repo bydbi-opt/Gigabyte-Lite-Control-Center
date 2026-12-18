@@ -199,6 +199,24 @@ namespace GigabyteLite
             }
         }
 
+        /// <summary>
+        /// Тихий вариант чтения для фонового регулятора: ошибка не пишется в
+        /// журнал при каждом такте, а метод не помечается навсегда неподдерживаемым.
+        /// </summary>
+        public bool TryGetIntQuiet(string method, out int value)
+        {
+            value = 0;
+            try
+            {
+                value = GetInt(method);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         /// <summary>Записать необязательный параметр; отсутствие метода не ошибка.</summary>
         public bool TrySetOptional(string method, int data)
         {

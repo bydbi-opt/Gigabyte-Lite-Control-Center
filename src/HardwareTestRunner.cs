@@ -314,6 +314,8 @@ namespace GigabyteLite
                 int after1 = base1;
                 int after2 = base2;
                 int afterDuty = before.CpuDuty;
+                bool dutyChanged = false;
+                int firstChangedDuty = afterDuty;
                 for (int i = 0; i < 10; i++)
                 {
                     Thread.Sleep(600);
@@ -322,8 +324,7 @@ namespace GigabyteLite
                     afterDuty = now.CpuDuty;
 
                     bool rpmChanged = after1 >= base1 + 250 || after2 >= base2 + 250;
-                    bool dutyChanged = Math.Abs(afterDuty - before.CpuDuty) >= 15;
-                    if (rpmChanged || dutyChanged)
+                    if (rpmChanged)
                     {
                         return Pass(Feature.Fans, Loc.T(
                             "Fan speed changed after the test command (",
@@ -331,6 +332,25 @@ namespace GigabyteLite
                             base1 + "/" + base2 + " → " + after1 + "/" + after2 +
                             Loc.T(" rpm).", " об/мин)."));
                     }
+                    if (Math.Abs(afterDuty - before.CpuDuty) >= 15)
+                    {
+                        if (!dutyChanged) firstChangedDuty = afterDuty;
+                        dutyChanged = true;
+                    }
+                }
+
+                // Вентиляторы могут успеть отреагировать на команду по ШИМ
+                // раньше, чем датчик оборотов покажет раскрутку. Ждём
+                // изменения RPM до конца цикла, но честно сообщаем, если
+                // подтверждён только отклик по ШИМ.
+                if (dutyChanged)
+                {
+                    return Pass(Feature.Fans, Loc.T(
+                        "Fan PWM changed after the test command (PWM ",
+                        "ШИМ вентиляторов изменился после тестовой команды (ШИМ ") +
+                        before.CpuDuty + " → " + firstChangedDuty +
+                        Loc.T("; RPM ", "; обороты ") + base1 + "/" + base2 + " → " + after1 + "/" + after2 +
+                        Loc.T(" rpm).", " об/мин)."));
                 }
 
                 return Fail(Feature.Fans, Loc.T(

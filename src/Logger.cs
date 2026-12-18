@@ -65,7 +65,7 @@ namespace GigabyteLite
     internal static class AppInfo
     {
         public const string Name = "Gigabyte Lite";
-        public const string Version = "V0.1 BETA";
+        public const string Version = "V0.2 BETA";
         public const string TaskName = "GigabyteLite";
     }
 }

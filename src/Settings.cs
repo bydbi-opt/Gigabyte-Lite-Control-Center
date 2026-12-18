@@ -6,11 +6,17 @@ using System.Web.Script.Serialization;
 
 namespace GigabyteLite
 {
+    internal enum FanControlKind
+    {
+        Classic = 0,
+        Independent = 1
+    }
+
     internal sealed class Settings
     {
         private static readonly object SaveLock = new object();
 
-        public int SettingsVersion { get; set; }       // 3 = текущий формат
+        public int SettingsVersion { get; set; }       // 4 = текущий формат
 
         public string Language { get; set; }           // "en" (по умолчанию) или "ru"
         public bool LanguageSelected { get; set; }      // Пользователь уже выбрал язык
@@ -26,6 +32,13 @@ namespace GigabyteLite
         public int FanFixedPercent { get; set; }      // 25..100
         public int[] CurveTemps { get; set; }
         public int[] CurveDuties { get; set; }        // 25..100 %
+
+        // V0.2: два типа управления вентиляторами.
+        public int FanControlType { get; set; }       // 0 = как в GCC, 1 = независимые вентиляторы CPU/GPU
+        public int[] IndependentCpuTemps { get; set; }
+        public int[] IndependentCpuDuties { get; set; }
+        public int[] IndependentGpuTemps { get; set; }
+        public int[] IndependentGpuDuties { get; set; }
 
         public int PowerMode { get; set; }            // 0 balanced, 1 performance, 2 saver
         public int ChargeLimit { get; set; }          // 60, 80, 100
@@ -82,6 +95,11 @@ namespace GigabyteLite
             FanFixedPercent = 60;
             CurveTemps = DefaultCurveTemps();
             CurveDuties = DefaultCurveDuties();
+            FanControlType = (int)FanControlKind.Classic;
+            IndependentCpuTemps = DefaultIndependentCpuTemps();
+            IndependentCpuDuties = DefaultIndependentCpuDuties();
+            IndependentGpuTemps = DefaultIndependentGpuTemps();
+            IndependentGpuDuties = DefaultIndependentGpuDuties();
 
             PowerMode = 0;
             ChargeLimit = 100;
@@ -132,6 +150,47 @@ namespace GigabyteLite
             return new int[] { 30, 32, 34, 36, 38, 40, 44, 48, 52, 56, 60, 68, 76, 84, 92 };
         }
 
+        public static int[] DefaultIndependentCpuTemps()
+        {
+            return new int[] { 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96 };
+        }
+
+        public static int[] DefaultIndependentCpuDuties()
+        {
+            return new int[] { 25, 27, 30, 34, 39, 45, 52, 60, 68, 76, 84, 90, 95, 98, 100 };
+        }
+
+        public static int[] DefaultIndependentGpuTemps()
+        {
+            return new int[] { 35, 40, 45, 50, 55, 60, 65, 70, 75, 78, 81, 84, 87, 90, 95 };
+        }
+
+        public static int[] DefaultIndependentGpuDuties()
+        {
+            return new int[] { 25, 25, 27, 30, 34, 40, 48, 56, 66, 72, 79, 86, 92, 97, 100 };
+        }
+
+        private static void NormalizeCurvePair(ref int[] temps, ref int[] duties,
+            int[] defaultTemps, int[] defaultDuties)
+        {
+            if (temps == null || duties == null || temps.Length != 15 || duties.Length != 15)
+            {
+                temps = (int[])defaultTemps.Clone();
+                duties = (int[])defaultDuties.Clone();
+                return;
+            }
+            for (int i = 0; i < 15; i++)
+            {
+                temps[i] = Clamp(temps[i], 30, 100);
+                duties[i] = Clamp(duties[i], 25, 100);
+                if (i > 0)
+                {
+                    if (temps[i] < temps[i - 1]) temps[i] = temps[i - 1];
+                    if (duties[i] < duties[i - 1]) duties[i] = duties[i - 1];
+                }
+            }
+        }
+
         public void Normalize()
         {
             Language = string.Equals(Language, Loc.Russian, StringComparison.OrdinalIgnoreCase)
@@ -148,22 +207,22 @@ namespace GigabyteLite
             Pl2Target = Clamp(Pl2Target, 0, 300);
             if (Pl2Target > 0 && Pl2Target < Pl1Target) Pl2Target = Pl1Target;
 
-            if (CurveTemps == null || CurveDuties == null || CurveTemps.Length != 15 || CurveDuties.Length != 15)
-            {
-                CurveTemps = DefaultCurveTemps();
-                CurveDuties = DefaultCurveDuties();
-            }
-            for (int i = 0; i < 15; i++)
-            {
-                CurveTemps[i] = Clamp(CurveTemps[i], 30, 100);
-                CurveDuties[i] = Clamp(CurveDuties[i], 25, 100);
-                if (i > 0)
-                {
-                    if (CurveTemps[i] < CurveTemps[i - 1]) CurveTemps[i] = CurveTemps[i - 1];
-                    if (CurveDuties[i] < CurveDuties[i - 1]) CurveDuties[i] = CurveDuties[i - 1];
-                }
-            }
-            FanFixedPercent = Clamp(FanFixedPercent, 25, 100);
+            int[] temps = CurveTemps;
+            int[] duties = CurveDuties;
+            NormalizeCurvePair(ref temps, ref duties, DefaultCurveTemps(), DefaultCurveDuties());
+            CurveTemps = temps;
+            CurveDuties = duties;
+            temps = IndependentCpuTemps;
+            duties = IndependentCpuDuties;
+            NormalizeCurvePair(ref temps, ref duties, DefaultIndependentCpuTemps(), DefaultIndependentCpuDuties());
+            IndependentCpuTemps = temps;
+            IndependentCpuDuties = duties;
+            temps = IndependentGpuTemps;
+            duties = IndependentGpuDuties;
+            NormalizeCurvePair(ref temps, ref duties, DefaultIndependentGpuTemps(), DefaultIndependentGpuDuties());
+            IndependentGpuTemps = temps;
+            IndependentGpuDuties = duties;
+            FanControlType = Clamp(FanControlType, 0, 1);
             ChargeLimit = ChargeLimit == 60 || ChargeLimit == 80 ? ChargeLimit : 100;
             PowerMode = Clamp(PowerMode, 0, 2);
             FanMode = Clamp(FanMode, 0, 5);
@@ -294,6 +353,12 @@ namespace GigabyteLite
                         s.KeyboardRgbEnabled = true;
                         s.SettingsVersion = 3;
                     }
+                    if (s.SettingsVersion < 4)
+                    {
+                        // V0.2: по умолчанию сохраняем привычное управление как в GCC.
+                        s.FanControlType = (int)FanControlKind.Classic;
+                        s.SettingsVersion = 4;
+                    }
                     s.Normalize();
                     if (migrated)
                     {
@@ -328,7 +393,7 @@ namespace GigabyteLite
                 try
                 {
                     Normalize();
-                    SettingsVersion = 3;
+                    SettingsVersion = 4;
                     var ser = new JavaScriptSerializer();
                     string json = ser.Serialize(this);
                     string path = Log.SettingsPath;

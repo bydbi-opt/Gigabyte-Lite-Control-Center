@@ -64,7 +64,7 @@ namespace GigabyteLite
 
                 try
                 {
-                    NativeMethods.SetCurrentProcessExplicitAppUserModelID("GigabyteLite.V0.1BETA");
+                    NativeMethods.SetCurrentProcessExplicitAppUserModelID("GigabyteLite.V0.2BETA");
                 }
                 catch { }
 

@@ -45,11 +45,13 @@ namespace GigabyteLite
         private NotifyIcon _tray;
         private ContextMenuStrip _menu;
         private ToolStripMenuItem[] _fanMenuItems;
+        private ToolStripMenuItem _fanMenuRoot;
+        private ToolStripMenuItem _fanMenuHint;
         private ToolStripMenuItem[] _powerMenuItems;
         private ToolStripMenuItem[] _chargeMenuItems;
         private Icon _appIcon;
 
-        private bool _exiting;
+        private volatile bool _exiting;
         private bool _startHidden;
         private bool _trayHintShown;
         private bool _hotkeysRegistered;
@@ -71,7 +73,7 @@ namespace GigabyteLite
         private UpdateInfo _updateInfo;
         private string _updateStatusText;
         private int _updateBusy;
-        private bool _gccBlocked;
+        private volatile bool _gccBlocked;
         private Panel _gccBanner;
         private Label _gccBannerLabel;
         private Button _gccBannerButton;
@@ -87,6 +89,7 @@ namespace GigabyteLite
         public CpuProfileSet CpuProfiles { get { return _cpuProfiles; } }
         public bool EcLocked { get { return _ecLocked; } }
         public bool GccBlocked { get { return _gccBlocked; } }
+        public bool IndependentFanMode { get { return _settings != null && _settings.FanControlType == (int)FanControlKind.Independent; } }
         public int FanCount { get { return _hardware.FanCount; } }
         public int ExtraFanCount { get { return Math.Max(0, _hardware.FanCount - 2); } }
         public int PendingProfile { get { return Volatile.Read(ref _pendingProfile); } }
@@ -141,6 +144,10 @@ namespace GigabyteLite
             _hardware = new HardwareManager();
             _hardware.Updated += OnHardwareUpdated;
             _hardware.ConnectionError += OnHardwareError;
+            _hardware.IndependentWriteGuard = IndependentWritesAllowed;
+            _hardware.IndependentUpdated += OnIndependentUpdated;
+            _hardware.IndependentBlocked += OnIndependentBlocked;
+            _hardware.IndependentError += OnIndependentError;
 
             BuildSidebar();
             BuildContent();
@@ -475,6 +482,10 @@ namespace GigabyteLite
             menu.Items.Add(new ToolStripSeparator());
 
             var fanRoot = new ToolStripMenuItem(Loc.T("Cooling", "Охлаждение"));
+            _fanMenuHint = new ToolStripMenuItem("");
+            _fanMenuHint.Enabled = false;
+            _fanMenuHint.Visible = false;
+            fanRoot.DropDownItems.Add(_fanMenuHint);
             string[] fanNames =
             {
                 Loc.T("Normal", "Обычный"),
@@ -492,6 +503,7 @@ namespace GigabyteLite
                 _fanMenuItems[i] = item;
                 fanRoot.DropDownItems.Add(item);
             }
+            _fanMenuRoot = fanRoot;
             menu.Items.Add(fanRoot);
 
             var powerRoot = new ToolStripMenuItem(Loc.T("Power", "Питание"));
@@ -607,6 +619,7 @@ namespace GigabyteLite
             BuildTrayMenu();
             RebuildPages();
             ApplyGccBlockToPages();
+            if (_fansPage != null) _fansPage.UpdateIndependentState(_hardware.IndependentState);
             SwitchPage(Settings.Clamp(page, 0, 5));
 
             Snapshot last = _hardware.Last;
@@ -666,6 +679,112 @@ namespace GigabyteLite
             catch { }
         }
 
+        /// <summary>
+        /// Проверка перед каждой записью независимого регулятора (вызывается
+        /// из фонового потока, без обращения к UI).
+        /// </summary>
+        private bool IndependentWritesAllowed()
+        {
+            if (_exiting || _ecLocked || _gccBlocked) return false;
+            try { return !GccManager.DetectActiveLight(); }
+            catch { return true; }
+        }
+
+        private void OnIndependentUpdated(object sender, IndependentFanStatus status)
+        {
+            if (IsDisposed) return;
+            try
+            {
+                BeginInvoke((MethodInvoker)delegate
+                {
+                    if (_fansPage != null) _fansPage.UpdateIndependentState(status);
+                });
+            }
+            catch { }
+        }
+
+        private void OnIndependentBlocked(object sender, EventArgs e)
+        {
+            if (IsDisposed) return;
+            try
+            {
+                BeginInvoke((MethodInvoker)delegate { HandleIndependentBlocked(); });
+            }
+            catch { }
+        }
+
+        private void HandleIndependentBlocked()
+        {
+            if (IsDisposed || _exiting) return;
+            if (_gccBlocked)
+            {
+                if (_gccBanner != null) _gccBanner.Visible = true;
+                if (_fansPage != null) _fansPage.UpdateIndependentState(_hardware.IndependentState);
+                return;
+            }
+            if (_ecLocked)
+            {
+                SetStatus(Loc.T("Controller control is locked. Restart the laptop.",
+                    "Управление контроллером заблокировано. Перезагрузите ноутбук."));
+                if (_fansPage != null) _fansPage.UpdateIndependentState(_hardware.IndependentState);
+                return;
+            }
+
+            EnterGccBlockedState(
+                "GCC became active; writes blocked and independent fan control paused",
+                "GCC detected during operation; control blocked",
+                Loc.T("GCC is active. Control is blocked. Disable GCC first.",
+                    "GCC активен. Управление заблокировано. Сначала отключите GCC."));
+        }
+
+        /// <summary>
+        /// Переводит приложение в состояние блокировки записи из-за активного GCC.
+        /// Возвращает true, если блокировка была установлена впервые.
+        /// </summary>
+        private bool EnterGccBlockedState(string runtimeLog, string logMessage, string statusMessage)
+        {
+            if (IsDisposed) return false;
+            if (_gccBlocked)
+            {
+                if (_gccBanner != null) _gccBanner.Visible = true;
+                if (_fansPage != null) _fansPage.UpdateIndependentState(_hardware.IndependentState);
+                return false;
+            }
+
+            _gccBlocked = true;
+            try
+            {
+                GccState state = GccManager.LoadState();
+                if (!state.GccBlocked)
+                {
+                    state.GccBlocked = true;
+                    GccManager.SaveState(state);
+                }
+            }
+            catch (Exception ex) { Log.Error("GCC state update", ex); }
+            if (!string.IsNullOrEmpty(runtimeLog)) GccManager.LogRuntime(runtimeLog);
+            if (!string.IsNullOrEmpty(logMessage)) Log.Write(logMessage);
+            if (_gccBanner != null) _gccBanner.Visible = true;
+            ApplyGccBlockToPages();
+            SetHotkeysEnabled(false);
+            if (!string.IsNullOrEmpty(statusMessage)) SetStatus(statusMessage);
+            if (_fansPage != null) _fansPage.UpdateIndependentState(_hardware.IndependentState);
+            return true;
+        }
+
+        private void OnIndependentError(object sender, string message)
+        {
+            if (IsDisposed) return;
+            try
+            {
+                BeginInvoke((MethodInvoker)delegate
+                {
+                    SetStatus(Loc.T("Independent fan control: ", "Независимое управление вентиляторами: ") + message);
+                });
+            }
+            catch { }
+        }
+
         private void ApplySnapshot(Snapshot s)
         {
             if (IsDisposed) return;
@@ -687,7 +806,7 @@ namespace GigabyteLite
             {
                 text = "CPU " + (s.CpuTemp >= 0 ? s.CpuTemp + "°C" : "—") +
                        " · GPU " + (s.GpuTemp >= 0 ? s.GpuTemp + "°C" : "—") +
-                       " · " + s.Fan1Rpm + "/" + s.Fan2Rpm + " " + Loc.T("rpm", "об/мин");
+                       " · " + s.CpuFanRpm + "/" + s.GpuFanRpm + " " + Loc.T("rpm", "об/мин");
                 if (text.Length > 63) text = text.Substring(0, 63);
             }
             if (text != _lastTrayText)
@@ -701,10 +820,19 @@ namespace GigabyteLite
         {
             Snapshot s = _hardware.Last;
             FanPreset preset = s != null && s.HardwareOk ? s.DetectPreset() : FanPreset.Normal;
+            bool independent = IndependentFanMode;
+            bool classicFansEnabled = !_gccBlocked && !independent;
+            if (_fanMenuRoot != null) _fanMenuRoot.Enabled = !_gccBlocked;
+            if (_fanMenuHint != null)
+            {
+                _fanMenuHint.Visible = independent && !_gccBlocked;
+                _fanMenuHint.Text = Loc.T("Independent mode — control on the Fans page",
+                    "Независимый режим — управление на странице «Вентиляторы»");
+            }
             for (int i = 0; i < _fanMenuItems.Length; i++)
             {
-                _fanMenuItems[i].Checked = (int)preset == i;
-                _fanMenuItems[i].Enabled = !_gccBlocked;
+                _fanMenuItems[i].Checked = classicFansEnabled && (int)preset == i;
+                _fanMenuItems[i].Enabled = classicFansEnabled;
             }
 
             int power = PowerPlan.Get();
@@ -735,6 +863,22 @@ namespace GigabyteLite
         /// </summary>
         public bool EnsureGccUnblocked()
         {
+            // GCC мог запуститься уже после старта приложения. Лёгкая проверка
+            // перед каждым действием не даёт выполнить запись в EC в обход баннера.
+            if (!_gccBlocked && !_ecLocked && !IsDisposed)
+            {
+                bool active = false;
+                try { active = GccManager.DetectActiveLight(); }
+                catch { }
+                if (active)
+                {
+                    EnterGccBlockedState(
+                        "active GCC detected during operation",
+                        "GCC detected before hardware action; control blocked",
+                        Loc.T("GCC is active. Control is blocked. Disable GCC first.",
+                            "GCC активен. Управление заблокировано. Сначала отключите GCC."));
+                }
+            }
             if (!_gccBlocked) return true;
             if (IsDisposed) return false;
 
@@ -746,6 +890,7 @@ namespace GigabyteLite
                     ClearGccBlock();
                     SetStatus(Loc.T("GCC is no longer active. Control unlocked.",
                         "GCC больше не активен. Управление разблокировано."));
+                    ReapplyActiveProfile();
                     return true;
                 }
 
@@ -819,10 +964,50 @@ namespace GigabyteLite
         {
             if (_settings == null) return;
             if (!_settings.IsFeaturePassed(Feature.Fans)) return;
+            if (IndependentFanMode)
+            {
+                // В независимом режиме после разблокировки GCC перезапускаем
+                // замкнутый контур, даже если готовый профиль не выбран.
+                // Если профиль выбран, ApplyProfile сам перезапустит контур и
+                // заново применит режим питания и PL1/PL2.
+                if (_settings.ActiveProfile >= 1)
+                {
+                    try { ApplyProfile(_settings.ActiveProfile); }
+                    catch (Exception ex) { Log.Error("Reapply profile after GCC", ex); }
+                    return;
+                }
+                StartIndependentInBackground(Loc.T("Independent fan control resumed",
+                    "Независимое управление вентиляторами возобновлено"), null);
+                return;
+            }
             int index = _settings.ActiveProfile;
             if (index < 1) return;
             try { ApplyProfile(index); }
             catch (Exception ex) { Log.Error("Reapply profile after GCC", ex); }
+        }
+
+        private void StartIndependentInBackground(string successMessage, Action afterSuccess)
+        {
+            Settings target = _settings;
+            int[] cpuT = (int[])target.IndependentCpuTemps.Clone();
+            int[] cpuD = (int[])target.IndependentCpuDuties.Clone();
+            int[] gpuT = (int[])target.IndependentGpuTemps.Clone();
+            int[] gpuD = (int[])target.IndependentGpuDuties.Clone();
+            RunBackground(delegate { _hardware.StartIndependentFans(cpuT, cpuD, gpuT, gpuD); },
+                successMessage,
+                delegate
+                {
+                    // Настройки могли сбросить, пока операция выполнялась.
+                    if (!ReferenceEquals(target, _settings)) return;
+                    target.FanControlType = (int)FanControlKind.Independent;
+                    target.Save();
+                    if (_fansPage != null)
+                    {
+                        _fansPage.SyncFromSettings();
+                        _fansPage.UpdateIndependentState(_hardware.IndependentState);
+                    }
+                    if (afterSuccess != null) afterSuccess();
+                });
         }
 
         private bool RequireFeature(Feature feature)
@@ -919,15 +1104,35 @@ namespace GigabyteLite
                 if (p.Index == index) profile = p;
             if (profile == null) return;
 
+            bool independent = IndependentFanMode;
+            int fixedPercent = _settings.FanFixedPercent;
+            int[] curveTemps = (int[])_settings.CurveTemps.Clone();
+            int[] curveDuties = (int[])_settings.CurveDuties.Clone();
+            int[] indCpuT = (int[])_settings.IndependentCpuTemps.Clone();
+            int[] indCpuD = (int[])_settings.IndependentCpuDuties.Clone();
+            int[] indGpuT = (int[])_settings.IndependentGpuTemps.Clone();
+            int[] indGpuD = (int[])_settings.IndependentGpuDuties.Clone();
+
             // Последний выбранный профиль важнее всех предыдущих: если
             // пользователь быстро щёлкает по карточкам, применится последний.
             Interlocked.Exchange(ref _pendingProfile, profile.Index);
+            Settings target = _settings;
 
             string plError = null;
             RunBackground(delegate
             {
-                _hardware.ApplyFanPreset(profile.Fan, _settings.FanFixedPercent,
-                    _settings.CurveTemps, _settings.CurveDuties);
+                if (independent)
+                {
+                    // В независимом режиме профиль не трогает классические
+                    // режимы вентиляторов: контур CPU/GPU перезапускается с
+                    // текущими кривыми (в том числе после блокировки GCC), а
+                    // профиль меняет только питание и PL1/PL2.
+                    _hardware.StartIndependentFans(indCpuT, indCpuD, indGpuT, indGpuD);
+                }
+                else
+                {
+                    _hardware.ApplyFanPreset(profile.Fan, fixedPercent, curveTemps, curveDuties);
+                }
                 PowerPlan.Set(profile.PowerMode);
                 if (profile.Limit != null)
                 {
@@ -938,15 +1143,19 @@ namespace GigabyteLite
             delegate
             {
                 Interlocked.CompareExchange(ref _pendingProfile, -1, profile.Index);
-                _settings.ActiveProfile = profile.Index;
-                _settings.FanMode = (int)profile.Fan;
-                _settings.PowerMode = profile.PowerMode;
+                // Настройки могли сбросить, пока профиль применялся.
+                if (!ReferenceEquals(target, _settings)) return;
+                target.ActiveProfile = profile.Index;
+                if (!independent) target.FanMode = (int)profile.Fan;
+                target.PowerMode = profile.PowerMode;
                 if (profile.Limit != null)
                 {
-                    _settings.Pl1Target = profile.Limit.Pl1;
-                    _settings.Pl2Target = profile.Limit.Pl2;
+                    target.Pl1Target = profile.Limit.Pl1;
+                    target.Pl2Target = profile.Limit.Pl2;
                 }
-                _settings.Save();
+                target.Save();
+                if (independent && _fansPage != null)
+                    _fansPage.UpdateIndependentState(_hardware.IndependentState);
                 if (!string.IsNullOrEmpty(plError))
                     SetStatus(Loc.T("Profile applied, but PL1/PL2 were not changed: ",
                         "Профиль применён, но PL1/PL2 не изменены: ") + plError);
@@ -1080,8 +1289,119 @@ namespace GigabyteLite
             });
         }
 
+        private bool RejectClassicFanControl()
+        {
+            if (!IndependentFanMode) return false;
+            SetStatus(Loc.T(
+                "Classic cooling is disabled in independent fan mode. Switch the fan control type on the Fans page.",
+                "Классическое охлаждение отключено в режиме независимых вентиляторов. Переключите тип управления на странице «Вентиляторы»."));
+            return true;
+        }
+
+        /// <summary>
+        /// Переключает тип управления вентиляторами: 0 — как в GCC (классические
+        /// режимы и кривая EC), 1 — независимые вентиляторы CPU/GPU.
+        /// </summary>
+        public void ApplyFanControlType(int type)
+        {
+            if (!RequireFeature(Feature.Fans)) return;
+            type = Settings.Clamp(type, 0, 1);
+
+            if (type == (int)FanControlKind.Independent)
+            {
+                StartIndependentInBackground(Loc.T("Fan control type: independent fans",
+                    "Тип управления вентиляторами: независимые вентиляторы"), null);
+                return;
+            }
+
+            int presetIndex = Settings.Clamp(_settings.FanMode, 0, 5);
+            FanPreset preset = (FanPreset)presetIndex;
+            int fixedPercent = _settings.FanFixedPercent;
+            int[] temps = (int[])_settings.CurveTemps.Clone();
+            int[] duties = (int[])_settings.CurveDuties.Clone();
+            Settings target = _settings;
+
+            RunBackground(
+                delegate { _hardware.ApplyFanPreset(preset, fixedPercent, temps, duties); },
+                Loc.T("Fan control type: as in GCC", "Тип управления вентиляторами: как в GCC"),
+                delegate
+                {
+                    if (!ReferenceEquals(target, _settings)) return;
+                    target.FanControlType = (int)FanControlKind.Classic;
+                    if (target.ActiveProfile >= 1)
+                    {
+                        ProfileDefinition[] profiles = ProfileCatalog.Build(_cpuProfiles);
+                        foreach (ProfileDefinition p in profiles)
+                        {
+                            if (p.Index == target.ActiveProfile && p.Fan != preset)
+                            {
+                                // Профиль больше не совпадает по вентиляторам —
+                                // показываем его как пользовательские настройки.
+                                target.ActiveProfile = 0;
+                                break;
+                            }
+                        }
+                    }
+                    target.Save();
+                    if (_fansPage != null)
+                    {
+                        _fansPage.SyncFromSettings();
+                        _fansPage.UpdateIndependentState(_hardware.IndependentState);
+                    }
+                });
+        }
+
+        public void ApplyIndependentCurves(int[] cpuTemps, int[] cpuDuties, int[] gpuTemps, int[] gpuDuties)
+        {
+            if (!RequireFeature(Feature.Fans)) return;
+            if (cpuTemps == null || cpuDuties == null || gpuTemps == null || gpuDuties == null ||
+                cpuTemps.Length != 15 || cpuDuties.Length != 15 ||
+                gpuTemps.Length != 15 || gpuDuties.Length != 15)
+            {
+                MessageBox.Show(this, Loc.T("Each curve must contain 15 points.", "Каждая кривая должна содержать 15 точек."),
+                    "Gigabyte Lite", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            int[] cpuT = (int[])cpuTemps.Clone();
+            int[] cpuD = (int[])cpuDuties.Clone();
+            int[] gpuT = (int[])gpuTemps.Clone();
+            int[] gpuD = (int[])gpuDuties.Clone();
+            try
+            {
+                HardwareManager.ValidateIndependentCurve(cpuT, cpuD);
+                HardwareManager.ValidateIndependentCurve(gpuT, gpuD);
+            }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(this, ex.Message, "Gigabyte Lite", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            Settings target = _settings;
+            RunBackground(
+                delegate { _hardware.StartIndependentFans(cpuT, cpuD, gpuT, gpuD); },
+                Loc.T("Independent fan curves applied", "Независимые кривые вентиляторов применены"),
+                delegate
+                {
+                    // Настройки могли сбросить, пока операция выполнялась.
+                    if (!ReferenceEquals(target, _settings)) return;
+                    target.FanControlType = (int)FanControlKind.Independent;
+                    target.IndependentCpuTemps = (int[])cpuT.Clone();
+                    target.IndependentCpuDuties = (int[])cpuD.Clone();
+                    target.IndependentGpuTemps = (int[])gpuT.Clone();
+                    target.IndependentGpuDuties = (int[])gpuD.Clone();
+                    target.Save();
+                    if (_fansPage != null)
+                    {
+                        _fansPage.SyncFromSettings();
+                        _fansPage.UpdateIndependentState(_hardware.IndependentState);
+                    }
+                });
+        }
+
         public void ApplyFanPreset(FanPreset preset)
         {
+            if (RejectClassicFanControl()) return;
             if (!RequireFeature(Feature.Fans)) return;
             if (preset == FanPreset.Fixed)
             {
@@ -1094,31 +1414,37 @@ namespace GigabyteLite
                 return;
             }
             string name = HardwareManager.PresetName(preset);
+            Settings target = _settings;
             RunBackground(delegate { _hardware.ApplyFanPreset(preset, 0, null, null); },
                 Loc.T("Cooling profile: ", "Профиль охлаждения: ") + name,
                 delegate
                 {
-                    _settings.FanMode = (int)preset;
-                    _settings.Save();
+                    if (!ReferenceEquals(target, _settings)) return;
+                    target.FanMode = (int)preset;
+                    target.Save();
                 });
         }
 
         public void ApplyFanFixed(int percent)
         {
+            if (RejectClassicFanControl()) return;
             if (!RequireFeature(Feature.Fans)) return;
             percent = Settings.Clamp(percent, 25, 100);
+            Settings target = _settings;
             RunBackground(delegate { _hardware.ApplyFanPreset(FanPreset.Fixed, percent, null, null); },
                 Loc.T("Fixed fan speed: ", "Фиксированные обороты: ") + percent + "%",
                 delegate
                 {
-                    _settings.FanMode = (int)FanPreset.Fixed;
-                    _settings.FanFixedPercent = percent;
-                    _settings.Save();
+                    if (!ReferenceEquals(target, _settings)) return;
+                    target.FanMode = (int)FanPreset.Fixed;
+                    target.FanFixedPercent = percent;
+                    target.Save();
                 });
         }
 
         public void ApplyFanCurve(int[] temps, int[] duties)
         {
+            if (RejectClassicFanControl()) return;
             if (!RequireFeature(Feature.Fans)) return;
             if (temps == null || duties == null || temps.Length != 15 || duties.Length != 15)
             {
@@ -1137,19 +1463,22 @@ namespace GigabyteLite
                 MessageBox.Show(this, ex.Message, "Gigabyte Lite", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
+            Settings target = _settings;
             RunBackground(delegate { _hardware.ApplyFanPreset(FanPreset.Curve, 0, t, d); },
                 Loc.T("Custom curve applied", "Пользовательская кривая применена"),
                 delegate
                 {
-                    _settings.FanMode = (int)FanPreset.Curve;
-                    _settings.CurveTemps = t;
-                    _settings.CurveDuties = d;
-                    _settings.Save();
+                    if (!ReferenceEquals(target, _settings)) return;
+                    target.FanMode = (int)FanPreset.Curve;
+                    target.CurveTemps = t;
+                    target.CurveDuties = d;
+                    target.Save();
                 });
         }
 
         public void ReadCurrentCurve(FanCurveEditor editor)
         {
+            Settings target = _settings;
             RunBackground(delegate
             {
                 int[] temps;
@@ -1157,7 +1486,10 @@ namespace GigabyteLite
                 _hardware.ReadCurve(out temps, out duties);
                 try
                 {
-                    BeginInvoke((MethodInvoker)delegate { editor.SetCurve(temps, duties); });
+                    BeginInvoke((MethodInvoker)delegate
+                    {
+                        if (ReferenceEquals(target, _settings)) editor.SetCurve(temps, duties);
+                    });
                 }
                 catch { }
             }, Loc.T("Curve read from the controller", "Кривая считана из контроллера"), null);
@@ -1167,12 +1499,14 @@ namespace GigabyteLite
         {
             if (!EnsureGccUnblocked()) return;
             mode = Settings.Clamp(mode, 0, 2);
+            Settings target = _settings;
             RunBackground(delegate { PowerPlan.Set(mode); },
                 Loc.T("Power mode: ", "Режим питания: ") + PowerPlan.Name(mode),
                 delegate
                 {
-                    _settings.PowerMode = mode;
-                    _settings.Save();
+                    if (!ReferenceEquals(target, _settings)) return;
+                    target.PowerMode = mode;
+                    target.Save();
                 });
         }
 
@@ -1180,12 +1514,14 @@ namespace GigabyteLite
         {
             if (!RequireFeature(Feature.Battery)) return;
             if (limit != 60 && limit != 80 && limit != 100) return;
+            Settings target = _settings;
             RunBackground(delegate { _hardware.SetChargeLimit(limit); },
                 Loc.T("Charge limit: ", "Лимит заряда: ") + limit + "%",
                 delegate
                 {
-                    _settings.ChargeLimit = limit;
-                    _settings.Save();
+                    if (!ReferenceEquals(target, _settings)) return;
+                    target.ChargeLimit = limit;
+                    target.Save();
                 });
         }
 
@@ -1361,20 +1697,66 @@ namespace GigabyteLite
         public void ResetSettings()
         {
             if (MessageBox.Show(this, Loc.T(
-                    "Reset all Gigabyte Lite settings to their defaults?\r\nHardware profiles will remain unchanged.",
-                    "Сбросить все настройки Gigabyte Lite к значениям по умолчанию?\r\nАппаратные профили останутся как есть."),
+                    "Reset all Gigabyte Lite settings to their defaults?\r\nIf independent fan control is active, fans will return to the default GCC-like mode.",
+                    "Сбросить все настройки Gigabyte Lite к значениям по умолчанию?\r\nЕсли включён независимый режим, вентиляторы вернутся в обычный режим как в GCC."),
                 "Gigabyte Lite", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                 return;
 
+            bool wasIndependent = IndependentFanMode || _hardware.IndependentRunning;
             try { File.Delete(Log.SettingsPath); } catch { }
             try { File.Delete(Log.SettingsPath + ".bak"); } catch { }
             try { File.Delete(Log.SettingsPath + ".tmp"); } catch { }
             _settings = new Settings();
             _settings.Save();
+            if (!string.Equals(Loc.Language, _settings.Language, StringComparison.OrdinalIgnoreCase))
+            {
+                // Сброс возвращает язык по умолчанию (English); применяем его
+                // сразу, как и при ручном переключении. RebuildPages обновит
+                // ссылки на страницы, поэтому дальнейшие обращения идут уже к ним.
+                Loc.Set(_settings.Language);
+                ApplyLanguage();
+            }
             _settingsPage.RefreshToggles();
             _rgbPage.OnActivated();
-            _fansPage.SyncFromSettings();
-            SetStatus(Loc.T("Settings reset. Hardware profiles were not changed.", "Настройки сброшены. Аппаратные профили не изменялись."));
+            if (_fansPage != null)
+            {
+                _fansPage.SyncFromSettings();
+                _fansPage.UpdateIndependentState(_hardware.IndependentState);
+            }
+            RefreshFeatureGates();
+            if (wasIndependent)
+            {
+                bool canWrite = !_gccBlocked && !_ecLocked && EnsureGccUnblocked();
+                if (canWrite)
+                {
+                    // Не оставляем EC в fixed-режиме без работающего регулятора:
+                    // возвращаем обычный классический режим по умолчанию.
+                    FanPreset preset = (FanPreset)_settings.FanMode;
+                    int fixedPercent = _settings.FanFixedPercent;
+                    int[] temps = (int[])_settings.CurveTemps.Clone();
+                    int[] duties = (int[])_settings.CurveDuties.Clone();
+                    RunBackground(
+                        delegate { _hardware.ApplyFanPreset(preset, fixedPercent, temps, duties); },
+                        Loc.T("Fan control reset to the default GCC-like mode",
+                            "Управление вентиляторами сброшено в обычный режим как в GCC"),
+                        null);
+                    SetStatus(Loc.T("Settings reset. Independent fan control was turned off.",
+                        "Настройки сброшены. Независимое управление вентиляторами выключено."));
+                }
+                else
+                {
+                    // Запись в EC сейчас запрещена (активен GCC или контроллер
+                    // заблокирован): только останавливаем контур, железо не трогаем.
+                    _hardware.StopIndependentFans();
+                    if (_fansPage != null) _fansPage.UpdateIndependentState(_hardware.IndependentState);
+                    SetStatus(Loc.T("Settings reset. Independent fan control was stopped; the controller was not changed because control is blocked.",
+                        "Настройки сброшены. Независимое управление остановлено; контроллер не изменялся, потому что управление заблокировано."));
+                }
+            }
+            else
+            {
+                SetStatus(Loc.T("Settings reset. Hardware profiles were not changed.", "Настройки сброшены. Аппаратные профили не изменялись."));
+            }
         }
 
         public void ExitApp()
@@ -1675,6 +2057,11 @@ namespace GigabyteLite
             int fixedPercent = _settings.FanFixedPercent;
             int[] temps = (int[])_settings.CurveTemps.Clone();
             int[] duties = (int[])_settings.CurveDuties.Clone();
+            bool independent = _settings.FanControlType == (int)FanControlKind.Independent;
+            int[] indCpuT = (int[])_settings.IndependentCpuTemps.Clone();
+            int[] indCpuD = (int[])_settings.IndependentCpuDuties.Clone();
+            int[] indGpuT = (int[])_settings.IndependentGpuTemps.Clone();
+            int[] indGpuD = (int[])_settings.IndependentGpuDuties.Clone();
             bool restoreFan = _settings.RestoreFanOnStart;
             int powerMode = _settings.PowerMode;
             int chargeLimit = _settings.ChargeLimit;
@@ -1687,6 +2074,8 @@ namespace GigabyteLite
             bool allowFans = _settings.IsFeaturePassed(Feature.Fans);
             bool allowBattery = _settings.IsFeaturePassed(Feature.Battery);
             bool allowLighting = _settings.IsFeaturePassed(Feature.Lighting);
+
+            _hardware.Pause();
 
             Task.Factory.StartNew(delegate
             {
@@ -1701,8 +2090,17 @@ namespace GigabyteLite
                         {
                             try
                             {
-                                _hardware.ApplyFanPreset(preset, fixedPercent, temps, duties);
-                                Log.Write(Loc.T("Restored fan profile: ", "Восстановлен профиль вентиляторов: ") + HardwareManager.PresetName(preset));
+                                if (independent)
+                                {
+                                    _hardware.StartIndependentFans(indCpuT, indCpuD, indGpuT, indGpuD);
+                                    Log.Write(Loc.T("Restored independent fan control",
+                                        "Восстановлено независимое управление вентиляторами"));
+                                }
+                                else
+                                {
+                                    _hardware.ApplyFanPreset(preset, fixedPercent, temps, duties);
+                                    Log.Write(Loc.T("Restored fan profile: ", "Восстановлен профиль вентиляторов: ") + HardwareManager.PresetName(preset));
+                                }
                             }
                             catch (Exception ex) { Log.Error("Fan profile restore", ex); }
                         }
@@ -1815,6 +2213,8 @@ namespace GigabyteLite
                 }
                 finally
                 {
+                    try { _hardware.Resume(); }
+                    catch (Exception ex) { Log.Error("Hardware resume after restore", ex); }
                     Interlocked.Exchange(ref _restoreBusy, 0);
                 }
             });
@@ -1838,7 +2238,10 @@ namespace GigabyteLite
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
-            if (!_exiting && _settings.MinimizeToTray)
+            // Сворачиваем в трей только при обычном закрытии окна пользователем.
+            // При завершении Windows, выходе из сеанса или закрытии из диспетчера
+            // задач приложение должно закрыться, а не блокировать выключение.
+            if (!_exiting && _settings.MinimizeToTray && e.CloseReason == CloseReason.UserClosing)
             {
                 e.Cancel = true;
                 Hide();
@@ -1864,6 +2267,15 @@ namespace GigabyteLite
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             SetHotkeysEnabled(false);
+            // Если независимый контур работал, возвращаем вентиляторы в
+            // автоматический режим EC, чтобы они не остались на фиксированном ШИМ.
+            // Свежая лёгкая проверка GCC не даёт ни записать при работающем GCC,
+            // ни оставить вентиляторы на фиксированном ШИМ, если GCC уже завершился,
+            // а баннер блокировки ещё не был снят пользователем.
+            bool gccActive = _gccBlocked;
+            try { gccActive = GccManager.DetectActiveLight(); }
+            catch { }
+            try { _hardware.RestoreClassicAutoOnExit(gccActive); } catch (Exception ex) { Log.Error("Exit fan restore", ex); }
             try { _hardware.Dispose(); } catch { }
             try { _rgb.Dispose(); } catch { }
             try { _lightBar.Dispose(); } catch { }

@@ -22,6 +22,13 @@ namespace GigabyteLite
         public int[] CurveTemps { get; set; }
         public int[] CurveDuties { get; set; }
 
+        public int FanControlType { get; set; }
+        public bool RestoreIndependent { get; set; }
+        public int[] IndependentCpuTemps { get; set; }
+        public int[] IndependentCpuDuties { get; set; }
+        public int[] IndependentGpuTemps { get; set; }
+        public int[] IndependentGpuDuties { get; set; }
+
         public int ChargeLimit { get; set; }
 
         public bool KeyboardRgbEnabled { get; set; }
@@ -80,6 +87,11 @@ namespace GigabyteLite
                         FanFixedPercent = settings.FanFixedPercent,
                         CurveTemps = (int[])settings.CurveTemps.Clone(),
                         CurveDuties = (int[])settings.CurveDuties.Clone(),
+                        FanControlType = settings.FanControlType,
+                        IndependentCpuTemps = (int[])settings.IndependentCpuTemps.Clone(),
+                        IndependentCpuDuties = (int[])settings.IndependentCpuDuties.Clone(),
+                        IndependentGpuTemps = (int[])settings.IndependentGpuTemps.Clone(),
+                        IndependentGpuDuties = (int[])settings.IndependentGpuDuties.Clone(),
                         ChargeLimit = settings.ChargeLimit,
 
                         KeyboardRgbEnabled = settings.KeyboardRgbEnabled,
@@ -108,15 +120,30 @@ namespace GigabyteLite
                     };
 
                     // Реальное состояние EC важнее сохранённого профиля:
-                    // после сбоя возвращаем именно его.
+                    // после сбоя возвращаем именно его. Независимый режим
+                    // хранится в настройках и восстанавливается своими кривыми.
                     if (hardware != null && hardware.HardwareOk)
                     {
-                        FanPreset preset = hardware.DetectPreset();
-                        data.FanMode = (int)preset;
-                        if (preset == FanPreset.Fixed && hardware.FixedSpeed > 0)
-                            data.FanFixedPercent = HardwareManager.DutyToPercent(hardware.FixedSpeed);
+                        if (settings.FanControlType == (int)FanControlKind.Independent &&
+                            hardware.FixedFan && hardware.StepFan)
+                        {
+                            data.FanControlType = (int)FanControlKind.Independent;
+                            data.RestoreIndependent = true;
+                        }
+                        else
+                        {
+                            data.RestoreIndependent = false;
+                            FanPreset preset = hardware.DetectPreset();
+                            data.FanMode = (int)preset;
+                            if (preset == FanPreset.Fixed && hardware.FixedSpeed > 0)
+                                data.FanFixedPercent = HardwareManager.DutyToPercent(hardware.FixedSpeed);
+                        }
                         if (hardware.ChargeStop > 0)
                             data.ChargeLimit = hardware.ChargeLimit;
+                    }
+                    else
+                    {
+                        data.RestoreIndependent = settings.FanControlType == (int)FanControlKind.Independent;
                     }
 
                     var ser = new JavaScriptSerializer();
@@ -186,9 +213,37 @@ namespace GigabyteLite
                     {
                         try
                         {
-                            hardware.ApplyFanPreset((FanPreset)Settings.Clamp(data.FanMode, 0, 5),
-                                data.FanFixedPercent, data.CurveTemps, data.CurveDuties);
-                            Log.Write(Loc.T("Test snapshot: fan state restored", "Снимок теста: состояние вентиляторов восстановлено"));
+                            if (data.RestoreIndependent)
+                            {
+                                // Независимое управление — это фоновый замкнутый
+                                // контур, а не статичное состояние EC. Временный
+                                // HardwareManager остановится сразу после
+                                // восстановления, поэтому возвращаем EC в безопасный
+                                // классический режим; MainForm сразу запустит контур
+                                // по сохранённым кривым, если восстановление профиля
+                                // при запуске включено.
+                                FanPreset safe = (FanPreset)Settings.Clamp(data.FanMode, 0, 5);
+                                if (safe == FanPreset.Curve)
+                                {
+                                    try
+                                    {
+                                        HardwareManager.ValidateCurve(data.CurveTemps, data.CurveDuties);
+                                    }
+                                    catch
+                                    {
+                                        safe = FanPreset.Gaming;
+                                    }
+                                }
+                                hardware.ApplyFanPreset(safe, data.FanFixedPercent, data.CurveTemps, data.CurveDuties);
+                                Log.Write(Loc.T("Test snapshot: EC returned to a safe GCC-like fan mode; independent control will be restarted by the main window",
+                                    "Снимок теста: EC возвращён в безопасный классический режим вентиляторов; независимое управление перезапустит главное окно"));
+                            }
+                            else
+                            {
+                                hardware.ApplyFanPreset((FanPreset)Settings.Clamp(data.FanMode, 0, 5),
+                                    data.FanFixedPercent, data.CurveTemps, data.CurveDuties);
+                                Log.Write(Loc.T("Test snapshot: fan state restored", "Снимок теста: состояние вентиляторов восстановлено"));
+                            }
                         }
                         catch (Exception ex)
                         {
@@ -310,6 +365,11 @@ namespace GigabyteLite
             s.FanFixedPercent = data.FanFixedPercent;
             if (data.CurveTemps != null && data.CurveTemps.Length == 15) s.CurveTemps = (int[])data.CurveTemps.Clone();
             if (data.CurveDuties != null && data.CurveDuties.Length == 15) s.CurveDuties = (int[])data.CurveDuties.Clone();
+            s.FanControlType = Settings.Clamp(data.FanControlType, 0, 1);
+            if (data.IndependentCpuTemps != null && data.IndependentCpuTemps.Length == 15) s.IndependentCpuTemps = (int[])data.IndependentCpuTemps.Clone();
+            if (data.IndependentCpuDuties != null && data.IndependentCpuDuties.Length == 15) s.IndependentCpuDuties = (int[])data.IndependentCpuDuties.Clone();
+            if (data.IndependentGpuTemps != null && data.IndependentGpuTemps.Length == 15) s.IndependentGpuTemps = (int[])data.IndependentGpuTemps.Clone();
+            if (data.IndependentGpuDuties != null && data.IndependentGpuDuties.Length == 15) s.IndependentGpuDuties = (int[])data.IndependentGpuDuties.Clone();
             s.ChargeLimit = data.ChargeLimit;
 
             s.KeyboardRgbEnabled = data.KeyboardRgbEnabled;

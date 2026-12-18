@@ -484,6 +484,79 @@ namespace GigabyteLite
             return DetectActive().Count > 0;
         }
 
+        /// <summary>
+        /// Быстрая проверка для фонового регулятора вентиляторов (без запуска
+        /// schtasks и без полного перебора служб): активные процессы GCC и
+        /// включённые службы GCC в реестре, а также записи автозапуска.
+        /// </summary>
+        public static bool DetectActiveLight()
+        {
+            // Точечный поиск по известным именам процессов намного дешевле
+            // полного перебора Process.GetProcesses(); проверка вызывается
+            // независимым регулятором дважды в секунду.
+            foreach (string known in KnownProcessNames)
+            {
+                Process[] matches = null;
+                try { matches = Process.GetProcessesByName(known); }
+                catch { }
+                if (matches == null || matches.Length == 0) continue;
+                try
+                {
+                    foreach (Process process in matches)
+                    {
+                        try
+                        {
+                            string name = process.ProcessName;
+                            string path = null;
+                            string lower = (name ?? "").ToUpperInvariant();
+                            if (lower == "GCC" || lower == "CONTROLCENTER")
+                            {
+                                try { path = process.MainModule == null ? null : process.MainModule.FileName; }
+                                catch { }
+                            }
+                            if (IsGccProcess(name, path)) return true;
+                        }
+                        catch { }
+                    }
+                }
+                finally
+                {
+                    foreach (Process process in matches)
+                    {
+                        try { process.Dispose(); } catch { }
+                    }
+                }
+            }
+
+            string[] services =
+            {
+                "GprocSrvc", "GBTService", "GNS", "ApCent", "AiPowerGearService",
+                "GCUpd", "DrvUpd", "GigabyteControlCenter", "GigabyteControlCenterService"
+            };
+            foreach (string name in services)
+            {
+                try
+                {
+                    using (RegistryKey key = Registry.LocalMachine.OpenSubKey(
+                        @"SYSTEM\CurrentControlSet\Services\" + name))
+                    {
+                        if (key == null) continue;
+                        object start = key.GetValue("Start");
+                        if (start == null) continue;
+                        if (Convert.ToInt32(start) != 4) return true;
+                    }
+                }
+                catch { }
+            }
+
+            try
+            {
+                if (FindRunEntries().Count > 0) return true;
+            }
+            catch { }
+            return false;
+        }
+
         public static bool IsGccProductName(string name)
         {
             if (string.IsNullOrWhiteSpace(name)) return false;

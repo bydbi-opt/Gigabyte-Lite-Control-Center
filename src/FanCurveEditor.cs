@@ -9,10 +9,19 @@ namespace GigabyteLite
     {
         private readonly int[] _temps = new int[15];
         private readonly int[] _duties = new int[15];
+        private readonly int[] _defaultTemps = new int[15];
+        private readonly int[] _defaultDuties = new int[15];
         private int _selected = -1;
         private bool _dragging;
+        private Color _curveColor = Theme.Accent;
 
         public event EventHandler CurveChanged;
+
+        public Color CurveColor
+        {
+            get { return _curveColor; }
+            set { _curveColor = value; Invalidate(); }
+        }
 
         public FanCurveEditor()
         {
@@ -20,11 +29,17 @@ namespace GigabyteLite
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             Height = 280;
             Cursor = Cursors.Cross;
-            for (int i = 0; i < 15; i++)
-            {
-                _temps[i] = Settings.DefaultCurveTemps()[i];
-                _duties[i] = Settings.DefaultCurveDuties()[i];
-            }
+            Array.Copy(Settings.DefaultCurveTemps(), _defaultTemps, 15);
+            Array.Copy(Settings.DefaultCurveDuties(), _defaultDuties, 15);
+            Array.Copy(_defaultTemps, _temps, 15);
+            Array.Copy(_defaultDuties, _duties, 15);
+        }
+
+        public void SetDefaultCurve(int[] temps, int[] duties)
+        {
+            if (temps == null || duties == null || temps.Length != 15 || duties.Length != 15) return;
+            Array.Copy(temps, _defaultTemps, 15);
+            Array.Copy(duties, _defaultDuties, 15);
         }
 
         public int[] GetTemps() { return (int[])_temps.Clone(); }
@@ -41,7 +56,7 @@ namespace GigabyteLite
 
         public void ResetCurve()
         {
-            SetCurve(Settings.DefaultCurveTemps(), Settings.DefaultCurveDuties());
+            SetCurve(_defaultTemps, _defaultDuties);
             var h = CurveChanged;
             if (h != null) h(this, EventArgs.Empty);
         }
@@ -116,12 +131,12 @@ namespace GigabyteLite
                     path.AddLine(XForTemp(_temps[i - 1]), YForDuty(_duties[i - 1]), XForTemp(_temps[i]), YForDuty(_duties[i]));
                 path.AddLine(XForTemp(_temps[14]), YForDuty(_duties[14]), XForTemp(_temps[14]), plot.Bottom);
                 path.CloseFigure();
-                using (var brush = new SolidBrush(Color.FromArgb(36, Theme.Accent)))
+                using (var brush = new SolidBrush(Color.FromArgb(36, _curveColor)))
                     g.FillPath(brush, path);
             }
 
             // Линия кривой
-            using (var pen = new Pen(Theme.Accent, 2f))
+            using (var pen = new Pen(_curveColor, 2f))
             {
                 for (int i = 1; i < 15; i++)
                     g.DrawLine(pen, XForTemp(_temps[i - 1]), YForDuty(_duties[i - 1]), XForTemp(_temps[i]), YForDuty(_duties[i]));
@@ -133,9 +148,9 @@ namespace GigabyteLite
                 float x = XForTemp(_temps[i]);
                 float y = YForDuty(_duties[i]);
                 int size = i == _selected ? 12 : 9;
-                using (var brush = new SolidBrush(i == _selected ? Theme.Accent : Color.White))
+                using (var brush = new SolidBrush(i == _selected ? _curveColor : Color.White))
                     g.FillEllipse(brush, x - size / 2f, y - size / 2f, size, size);
-                using (var pen = new Pen(i == _selected ? Color.White : Theme.Accent, 1.6f))
+                using (var pen = new Pen(i == _selected ? Color.White : _curveColor, 1.6f))
                     g.DrawEllipse(pen, x - size / 2f, y - size / 2f, size, size);
             }
 
