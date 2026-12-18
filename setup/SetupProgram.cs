@@ -18,7 +18,7 @@ namespace GigabyteLiteSetup
     internal static class Program
     {
         internal const string Product = "Gigabyte Lite";
-        internal const string Version = "V0.1 BETA";
+        internal const string Version = "V0.2 BETA";
         internal const string TaskName = "GigabyteLite";
         internal const string LegacyTaskName = "AorusLite";
 
