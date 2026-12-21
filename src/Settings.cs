@@ -16,7 +16,7 @@ namespace GigabyteLite
     {
         private static readonly object SaveLock = new object();
 
-        public int SettingsVersion { get; set; }       // 4 = текущий формат
+        public int SettingsVersion { get; set; }       // 5 = текущий формат (V0.3: страница «Диск»)
 
         public string Language { get; set; }           // "en" (по умолчанию) или "ru"
         public bool LanguageSelected { get; set; }      // Пользователь уже выбрал язык
@@ -243,7 +243,7 @@ namespace GigabyteLite
             LightBarCustomR = Clamp(LightBarCustomR, 0, 255);
             LightBarCustomG = Clamp(LightBarCustomG, 0, 255);
             LightBarCustomB = Clamp(LightBarCustomB, 0, 255);
-            LastPage = Clamp(LastPage, 0, 5);
+            LastPage = Clamp(LastPage, 0, 6);
         }
 
         private static int NormalizeColor(int color)
@@ -335,7 +335,7 @@ namespace GigabyteLite
                     var s = ser.Deserialize<Settings>(File.ReadAllText(candidate));
                     if (s == null) continue;
 
-                    bool migrated = candidate != path || s.SettingsVersion < 3;
+                    bool migrated = candidate != path || s.SettingsVersion < 5;
                     if (s.SettingsVersion < 2)
                     {
                         // Старые версии не восстанавливали профиль вентиляторов и подсветку
@@ -358,6 +358,14 @@ namespace GigabyteLite
                         // V0.2: по умолчанию сохраняем привычное управление как в GCC.
                         s.FanControlType = (int)FanControlKind.Classic;
                         s.SettingsVersion = 4;
+                    }
+                    if (s.SettingsVersion < 5)
+                    {
+                        // V0.3: добавлена страница «Диск» (индекс 4), поэтому
+                        // «Подсветка» и «Настройки» сдвинулись на 5 и 6.
+                        if (s.LastPage == 4) s.LastPage = 5;
+                        else if (s.LastPage == 5) s.LastPage = 6;
+                        s.SettingsVersion = 5;
                     }
                     s.Normalize();
                     if (migrated)
@@ -393,7 +401,7 @@ namespace GigabyteLite
                 try
                 {
                     Normalize();
-                    SettingsVersion = 4;
+                    SettingsVersion = 5;
                     var ser = new JavaScriptSerializer();
                     string json = ser.Serialize(this);
                     string path = Log.SettingsPath;

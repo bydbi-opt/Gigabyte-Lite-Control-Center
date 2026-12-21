@@ -29,6 +29,7 @@ namespace GigabyteLite
         public static readonly Font FontTitle = new Font("Segoe UI Semibold", 15f, FontStyle.Regular);
         public static readonly Font FontBig = new Font("Segoe UI Light", 24f, FontStyle.Regular);
         public static readonly Font FontBigBold = new Font("Segoe UI Semibold", 20f, FontStyle.Regular);
+        public static readonly Font FontStatus = new Font("Segoe UI Semibold", 17f, FontStyle.Regular);
         public static readonly Font FontSubtitle = new Font("Segoe UI", 10f, FontStyle.Regular);
 
         public static Color TempColor(int temp)
@@ -559,6 +560,11 @@ namespace GigabyteLite
             _unit.Text = unit;
             _extra.Text = extra ?? "";
             _unit.Location = new Point(_value.Right + 4, 58);
+        }
+
+        public void SetValueFont(Font font)
+        {
+            if (font != null) _value.Font = font;
         }
 
         public void SetCaption(string caption)

@@ -146,6 +146,7 @@ namespace GigabyteLite
         private readonly object _opLock = new object();
         private readonly object _independentStatusLock = new object();
         private readonly GbWmi _wmi = new GbWmi();
+        private readonly GpuTemperatureReader _gpuTemperature;
         private System.Threading.Timer _timer;
         private int _busy;
         private int _tick;
@@ -200,6 +201,7 @@ namespace GigabyteLite
 
         public HardwareManager()
         {
+            _gpuTemperature = new GpuTemperatureReader(_wmi);
             Last = new Snapshot();
         }
 
@@ -364,8 +366,8 @@ namespace GigabyteLite
             var s = new Snapshot { HardwareOk = true, Time = DateTime.Now };
             int v;
 
-            if (_wmi.TryGetInt("getCpuTemp", out v)) s.CpuTemp = v;
-            if (_wmi.TryGetInt("getGpuTemp1", out v)) s.GpuTemp = v;
+            if (_wmi.TryGetInt("getCpuTemp", out v) && IsValidTemperature(v)) s.CpuTemp = v;
+            if (_gpuTemperature.TryRead(out v, true)) s.GpuTemp = v;
             if (_wmi.TryGetInt("getRpm1", out v)) s.Fan1Raw = v;
             if (_wmi.TryGetInt("getRpm2", out v)) s.Fan2Raw = v;
             if (_wmi.TryGetIntOptional("getRpm3", out v)) s.Fan3Raw = v;
@@ -467,9 +469,14 @@ namespace GigabyteLite
             return PercentToDuty(duties[14]);
         }
 
-        private static bool IsValidTemperature(int temp)
+        /// <summary>
+        /// 0 °C и отрицательные значения означают, что датчик недоступен:
+        /// EC может вернуть 0 после выхода из игры, и такое значение нельзя
+        /// использовать для кривой вентилятора или показывать как температуру.
+        /// </summary>
+        internal static bool IsValidTemperature(int temp)
         {
-            return temp >= 0 && temp <= 125;
+            return temp > 0 && temp <= 125;
         }
 
         private void ReadIndependentRpm(out int cpuRpm, out int gpuRpm)
@@ -724,7 +731,7 @@ namespace GigabyteLite
                 {
                     int cpuTemp, gpuTemp;
                     bool cpuOk = _wmi.TryGetIntQuiet("getCpuTemp", out cpuTemp) && IsValidTemperature(cpuTemp);
-                    bool gpuOk = _wmi.TryGetIntQuiet("getGpuTemp1", out gpuTemp) && IsValidTemperature(gpuTemp);
+                    bool gpuOk = _gpuTemperature.TryRead(out gpuTemp, false);
                     string error = null;
                     if (!cpuOk)
                         error = Loc.T("CPU temperature is unavailable; the CPU fan runs at 100% for safety.",
@@ -844,7 +851,7 @@ namespace GigabyteLite
                     {
                         int cpuTemp, gpuTemp;
                         bool cpuOk = _wmi.TryGetIntQuiet("getCpuTemp", out cpuTemp) && IsValidTemperature(cpuTemp);
-                        bool gpuOk = _wmi.TryGetIntQuiet("getGpuTemp1", out gpuTemp) && IsValidTemperature(gpuTemp);
+                        bool gpuOk = _gpuTemperature.TryRead(out gpuTemp, false);
                         string warning = null;
                         if (!cpuOk)
                             warning = Loc.T("CPU temperature is unavailable; the CPU fan runs at 100% for safety.",
@@ -1191,6 +1198,7 @@ namespace GigabyteLite
             {
                 try { StopIndependentInternal(); } catch { }
                 try { _wmi.Dispose(); } catch { }
+                try { NvidiaTemperature.Shutdown(); } catch { }
             }
         }
     }

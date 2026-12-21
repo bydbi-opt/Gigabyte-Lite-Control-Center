@@ -21,6 +21,8 @@ namespace GigabyteLite
         private const int HotkeyPower = 0x4110;
         private const uint ModAlt = 0x0001;
         private const uint ModControl = 0x0002;
+        private const int PageCount = 7;
+        private const int SettingsPageIndex = 6;
 
         private Settings _settings;
         private readonly HardwareManager _hardware;
@@ -39,6 +41,7 @@ namespace GigabyteLite
         private AppPage[] _pages;
         private OverviewPage _overviewPage;
         private FansPage _fansPage;
+        private DiskPage _diskPage;
         private SettingsPage _settingsPage;
         private RgbPage _rgbPage;
 
@@ -162,7 +165,7 @@ namespace GigabyteLite
             Controls.Add(_gccBanner);
 
             LayoutSidebar();
-            SwitchPage(Settings.Clamp(_settings.LastPage, 0, 5));
+            SwitchPage(Settings.Clamp(_settings.LastPage, 0, PageCount - 1));
             SetConnectionState(Loc.T("Connecting…", "Подключение…"), Theme.Yellow);
             SetStatus(Loc.T("Ready. Gigabyte Lite communicates directly with the laptop controller.",
                 "Готово. Gigabyte Lite работает напрямую с контроллером ноутбука."));
@@ -261,6 +264,7 @@ namespace GigabyteLite
                 Loc.T("Fans", "Вентиляторы"),
                 Loc.T("Power", "Питание"),
                 Loc.T("Battery", "Батарея"),
+                Loc.T("Disk", "Диск"),
                 Loc.T("Lighting", "Подсветка"),
                 Loc.T("Settings", "Настройки")
             };
@@ -316,10 +320,11 @@ namespace GigabyteLite
             _fansPage = new FansPage(this);
             var powerPage = new PowerPage(this);
             var batteryPage = new BatteryPage(this);
+            _diskPage = new DiskPage(this);
             _rgbPage = new RgbPage(this);
             _settingsPage = new SettingsPage(this);
 
-            _pages = new AppPage[] { _overviewPage, _fansPage, powerPage, batteryPage, _rgbPage, _settingsPage };
+            _pages = new AppPage[] { _overviewPage, _fansPage, powerPage, batteryPage, _diskPage, _rgbPage, _settingsPage };
             foreach (AppPage page in _pages)
             {
                 page.Visible = false;
@@ -443,7 +448,8 @@ namespace GigabyteLite
             {
                 // Настройки не управляют железом: язык, журнал и обновления
                 // должны оставаться доступными, пока GCC блокирует запись.
-                if (page is SettingsPage) continue;
+                // Страница «Диск» только читает данные и тоже не блокируется.
+                if (page is SettingsPage || page is DiskPage) continue;
                 try { page.SetGccBlocked(_gccBlocked); }
                 catch (Exception ex) { Log.Error("GCC page block", ex); }
             }
@@ -539,7 +545,7 @@ namespace GigabyteLite
             menu.Items.Add(rgbOff);
 
             var settingsItem = new ToolStripMenuItem(Loc.T("Settings…", "Настройки…"));
-            settingsItem.Click += delegate { ShowPage(5); };
+            settingsItem.Click += delegate { ShowPage(SettingsPageIndex); };
             _settingsMenuItem = settingsItem;
             menu.Items.Add(settingsItem);
 
@@ -620,7 +626,7 @@ namespace GigabyteLite
             RebuildPages();
             ApplyGccBlockToPages();
             if (_fansPage != null) _fansPage.UpdateIndependentState(_hardware.IndependentState);
-            SwitchPage(Settings.Clamp(page, 0, 5));
+            SwitchPage(Settings.Clamp(page, 0, PageCount - 1));
 
             Snapshot last = _hardware.Last;
             if (last != null) ApplySnapshot(last);

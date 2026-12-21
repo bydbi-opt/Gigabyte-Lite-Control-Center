@@ -322,7 +322,7 @@ namespace GigabyteLite
 
         private static Version CurrentVersion()
         {
-            // Версия приложения хранится в AppInfo.Version (V0.2 BETA).
+            // Версия приложения хранится в AppInfo.Version (V0.3 BETA).
             // AssemblyVersion держим синхронно как резервный источник.
             Version parsed = ParseVersion(AppInfo.Version);
             if (parsed != null) return parsed;
@@ -332,7 +332,7 @@ namespace GigabyteLite
                 if (v != null) return v;
             }
             catch { }
-            return new Version(0, 2, 0, 0);
+            return new Version(0, 4, 0, 0);
         }
 
         private static Version ParseVersion(string text)
