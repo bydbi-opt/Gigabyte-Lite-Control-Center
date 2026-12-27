@@ -182,15 +182,20 @@ pub fn try_read() -> Option<(i32, i32, i32)> {
 }
 
 fn apply_amd(limit: &CpuLimit) -> Result<(), String> {
-    let fppt = if limit.amd_fppt > 0 { limit.amd_fppt } else { limit.pl2 };
-    let sppt = if limit.amd_sppt > 0 { limit.amd_sppt } else { limit.pl1 };
-    let spl = if limit.amd_spl > 0 { limit.amd_spl } else { limit.pl1 };
-    let mut wmi = GbWmi::new();
-    wmi.try_connect()?;
-    wmi.set("SetApuParameter1", fppt).map_err(|e| e.to_string())?;
-    wmi.set("SetApuParameter2", sppt).map_err(|e| e.to_string())?;
-    wmi.set("SetApuParameter3", spl).map_err(|e| e.to_string())?;
-    Ok(())
+    let limit = limit.clone();
+    // Called from the UI thread (an STA), so the WMI connection is created and
+    // used on a short-lived MTA thread just like the shared controller calls.
+    crate::hardware::run_on_mta("cpu-amd-apply", move || {
+        let fppt = if limit.amd_fppt > 0 { limit.amd_fppt } else { limit.pl2 };
+        let sppt = if limit.amd_sppt > 0 { limit.amd_sppt } else { limit.pl1 };
+        let spl = if limit.amd_spl > 0 { limit.amd_spl } else { limit.pl1 };
+        let mut wmi = GbWmi::new();
+        wmi.try_connect()?;
+        wmi.set("SetApuParameter1", fppt).map_err(|e| e.to_string())?;
+        wmi.set("SetApuParameter2", sppt).map_err(|e| e.to_string())?;
+        wmi.set("SetApuParameter3", spl).map_err(|e| e.to_string())?;
+        Ok(())
+    })?
 }
 
 /// Apply PL1/PL2/tau. Returns Err with an English message on failure; fan and

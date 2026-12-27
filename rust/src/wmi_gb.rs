@@ -49,8 +49,10 @@ pub struct GbWmi {
 }
 
 // The WMI connection is only ever accessed while holding the owning
-// `HardwareManager` mutex, and every worker thread initializes COM as MTA
-// before use (see `connect_internal`).
+// `HardwareManager` mutex, on threads that joined the multithreaded apartment
+// (`hardware::init_com_mta` / `run_on_mta`). The UI thread is an STA and must
+// never touch this pointer directly (MTA calls from it fail with
+// RPC_E_WRONG_THREAD / 0x8001010E).
 unsafe impl Send for GbWmi {}
 
 impl GbWmi {

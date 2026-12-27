@@ -1,4 +1,4 @@
-//! Main V1.0 application: state, startup phases, polling, tray/hotkeys,
+//! Main V1.0.1 application: state, startup phases, polling, tray/hotkeys,
 //! update flow and the overall window layout.
 
 use std::path::PathBuf;
@@ -458,6 +458,7 @@ impl App {
         self.test_ui.prev_phase = Some(prev_phase);
         self.phase = Phase::Testing;
         let spawned = std::thread::Builder::new().name("hardware-test".into()).spawn(move || {
+            hardware::init_com_mta();
             let progress_cb = |text: &str, percent: i32| {
                 if let Ok(mut p) = progress.lock() {
                     *p = (text.to_string(), percent);
@@ -970,6 +971,7 @@ impl App {
         let done_hw = hw.clone();
         let fallback_hw = hw.clone();
         let spawned = std::thread::Builder::new().name("startup-restore".into()).spawn(move || {
+            hardware::init_com_mta();
             let done = RestoreDone { hw: done_hw, busy };
             if delay_ms > 0 {
                 std::thread::sleep(Duration::from_millis(delay_ms));

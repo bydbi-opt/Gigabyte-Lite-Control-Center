@@ -18,6 +18,38 @@ pub fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
+/// Initializes COM in the multithreaded apartment on the calling thread.
+/// Every worker that touches the shared WMI connection must join the MTA
+/// before using it.
+pub(crate) fn init_com_mta() {
+    #[cfg(windows)]
+    unsafe {
+        windows_sys::Win32::System::Com::CoInitializeEx(
+            std::ptr::null(),
+            windows_sys::Win32::System::Com::COINIT_MULTITHREADED as u32,
+        );
+    }
+}
+
+/// Runs `f` on a dedicated multithreaded-apartment worker thread and waits for
+/// its result.
+///
+/// The shared controller connection belongs to the MTA, while the UI thread is
+/// a single-threaded apartment (winit calls `OleInitialize`). Calling an MTA
+/// interface pointer from the UI thread fails with `RPC_E_WRONG_THREAD`
+/// (0x8001010E), so every `HardwareManager` entry point reachable from the UI
+/// that touches the controller hops to an MTA worker first.
+pub(crate) fn run_on_mta<T: Send + 'static>(name: &str, f: impl FnOnce() -> T + Send + 'static) -> Result<T, String> {
+    let handle = std::thread::Builder::new()
+        .name(name.to_string())
+        .spawn(move || {
+            init_com_mta();
+            f()
+        })
+        .map_err(|e| format!("Failed to start the hardware worker thread: {e}"))?;
+    handle.join().map_err(|_| "The hardware worker thread panicked.".to_string())
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FanPreset {
     Normal = 0,
@@ -893,8 +925,11 @@ impl HardwareManager {
     }
 
     pub fn probe(&self) -> Result<(), String> {
-        let mut core = self.shared.core.lock().map_err(|_| "hardware lock poisoned".to_string())?;
-        core.wmi.probe()
+        let shared = self.shared.clone();
+        run_on_mta("hw-probe", move || {
+            let mut core = shared.core.lock().map_err(|_| "hardware lock poisoned".to_string())?;
+            core.wmi.probe()
+        })?
     }
 
     pub fn start(&self) {
@@ -903,6 +938,7 @@ impl HardwareManager {
         }
         let shared = self.shared.clone();
         let _ = std::thread::Builder::new().name("hw-poll".into()).spawn(move || {
+            init_com_mta();
             std::thread::sleep(Duration::from_millis(150));
             let mut tick: u64 = 0;
             while shared.running.load(Ordering::SeqCst) {
@@ -941,26 +977,42 @@ impl HardwareManager {
     }
 
     pub fn capture(&self, full: bool) -> Result<Snapshot, String> {
-        let mut core = self.shared.core.lock().map_err(|_| "hardware lock poisoned".to_string())?;
-        let last = self.shared.last.lock().map(|s| s.clone()).unwrap_or_default();
-        core.read_snapshot(full, &last)
+        let shared = self.shared.clone();
+        run_on_mta("hw-capture", move || {
+            let mut core = shared.core.lock().map_err(|_| "hardware lock poisoned".to_string())?;
+            let last = shared.last.lock().map(|s| s.clone()).unwrap_or_default();
+            core.read_snapshot(full, &last)
+        })?
     }
 
     /// Capture without disturbing anything; used by the read-only diagnostics
     /// path and tests. Returns hardware_ok=false snapshots as Err.
     pub fn try_read_fan_rpm(&self) -> Option<(i32, i32, i32, i32)> {
-        let mut core = self.shared.core.lock().ok()?;
-        core.try_read_fan_rpm()
+        let shared = self.shared.clone();
+        run_on_mta("hw-rpm", move || {
+            let mut core = shared.core.lock().ok()?;
+            core.try_read_fan_rpm()
+        })
+        .ok()
+        .flatten()
     }
 
     pub fn try_read_mux(&self) -> Option<i32> {
-        let mut core = self.shared.core.lock().ok()?;
-        core.try_read_mux()
+        let shared = self.shared.clone();
+        run_on_mta("hw-mux-read", move || {
+            let mut core = shared.core.lock().ok()?;
+            core.try_read_mux()
+        })
+        .ok()
+        .flatten()
     }
 
     pub fn read_curve(&self) -> Result<(Vec<i32>, Vec<i32>), String> {
-        let mut core = self.shared.core.lock().map_err(|_| "hardware lock poisoned".to_string())?;
-        core.read_curve()
+        let shared = self.shared.clone();
+        run_on_mta("hw-curve-read", move || {
+            let mut core = shared.core.lock().map_err(|_| "hardware lock poisoned".to_string())?;
+            core.read_curve()
+        })?
     }
 
     pub fn stop_independent_fans(&self) {
@@ -993,13 +1045,7 @@ impl HardwareManager {
     }
 
     fn restore_classic_auto_on_exit_mta(&self, gcc_blocked: bool) -> bool {
-        #[cfg(windows)]
-        unsafe {
-            windows_sys::Win32::System::Com::CoInitializeEx(
-                std::ptr::null(),
-                windows_sys::Win32::System::Com::COINIT_MULTITHREADED as u32,
-            );
-        }
+        init_com_mta();
         let was_active = self.shared.independent_active.load(Ordering::SeqCst);
         if let Ok(mut core) = self.shared.core.lock() {
             stop_independent_internal(&self.shared, &mut core);
@@ -1057,86 +1103,89 @@ impl HardwareManager {
             return Err("GCC is active or control is locked. Independent fan control is blocked.".to_string());
         }
 
-        let mut core = self.shared.core.lock().map_err(|_| "hardware lock poisoned".to_string())?;
-        core.ensure_connected()?;
-        stop_independent_internal(&self.shared, &mut core);
+        let shared = self.shared.clone();
+        run_on_mta("hw-independent-start", move || {
+            let mut core = shared.core.lock().map_err(|_| "hardware lock poisoned".to_string())?;
+            core.ensure_connected()?;
+            stop_independent_internal(&shared, &mut core);
 
-        let started = (|| -> Result<IndependentFanStatus, String> {
-            let mut cpu_temp = 0;
-            let mut gpu_temp = -1;
-            let cpu_ok = core.wmi.try_get_int_quiet("getCpuTemp", &mut cpu_temp) && is_valid_temperature(cpu_temp);
-            let gpu_ok = {
-                let HwCore { wmi, gpu } = &mut *core;
-                match read_gpu_temp(wmi, gpu, false) {
-                    Some(t) => { gpu_temp = t; true }
-                    None => false,
+            let started = (|| -> Result<IndependentFanStatus, String> {
+                let mut cpu_temp = 0;
+                let mut gpu_temp = -1;
+                let cpu_ok = core.wmi.try_get_int_quiet("getCpuTemp", &mut cpu_temp) && is_valid_temperature(cpu_temp);
+                let gpu_ok = {
+                    let HwCore { wmi, gpu } = &mut *core;
+                    match read_gpu_temp(wmi, gpu, false) {
+                        Some(t) => { gpu_temp = t; true }
+                        None => false,
+                    }
+                };
+                let mut error = String::new();
+                if !cpu_ok {
+                    error.push_str("CPU temperature is unavailable; the CPU fan runs at 100% for safety.");
                 }
-            };
-            let mut error = String::new();
-            if !cpu_ok {
-                error.push_str("CPU temperature is unavailable; the CPU fan runs at 100% for safety.");
-            }
-            if !gpu_ok {
-                if !error.is_empty() {
-                    error.push(' ');
+                if !gpu_ok {
+                    if !error.is_empty() {
+                        error.push(' ');
+                    }
+                    error.push_str("GPU temperature is unavailable; the GPU fan runs at 100% for safety.");
                 }
-                error.push_str("GPU temperature is unavailable; the GPU fan runs at 100% for safety.");
-            }
-            let cpu_duty = if cpu_ok { curve_duty_at(cpu_temp, &cpu_t, &cpu_d) } else { percent_to_duty(100) };
-            let gpu_duty = if gpu_ok { curve_duty_at(gpu_temp, &gpu_t, &gpu_d) } else { percent_to_duty(100) };
-            let extra_duty = cpu_duty.max(gpu_duty);
+                let cpu_duty = if cpu_ok { curve_duty_at(cpu_temp, &cpu_t, &cpu_d) } else { percent_to_duty(100) };
+                let gpu_duty = if gpu_ok { curve_duty_at(gpu_temp, &gpu_t, &gpu_d) } else { percent_to_duty(100) };
+                let extra_duty = cpu_duty.max(gpu_duty);
 
-            core.enter_independent_flags()?;
-            core.wmi.set("SetFixedFanSpeed", cpu_duty).map_err(|e| e.to_string())?;
-            core.wmi.set("SetGPUFanDuty", gpu_duty).map_err(|e| e.to_string())?;
-            core.wmi.try_set_optional("SetFixedFan3Duty", extra_duty);
-            core.wmi.try_set_optional("SetFixedFan4Duty", extra_duty);
+                core.enter_independent_flags()?;
+                core.wmi.set("SetFixedFanSpeed", cpu_duty).map_err(|e| e.to_string())?;
+                core.wmi.set("SetGPUFanDuty", gpu_duty).map_err(|e| e.to_string())?;
+                core.wmi.try_set_optional("SetFixedFan3Duty", extra_duty);
+                core.wmi.try_set_optional("SetFixedFan4Duty", extra_duty);
 
-            {
-                let mut cfg = self.shared.cfg.lock().map_err(|_| "cfg lock poisoned".to_string())?;
-                cfg.cpu_temps = cpu_t;
-                cfg.cpu_duties = cpu_d;
-                cfg.gpu_temps = gpu_t;
-                cfg.gpu_duties = gpu_d;
-                cfg.cpu_duty = cpu_duty;
-                cfg.gpu_duty = gpu_duty;
-                cfg.extra_duty = extra_duty;
-                cfg.last_error = if error.is_empty() { None } else { Some(error.clone()) };
-                cfg.blocked_raised = false;
-                cfg.reassert = false;
-            }
+                {
+                    let mut cfg = shared.cfg.lock().map_err(|_| "cfg lock poisoned".to_string())?;
+                    cfg.cpu_temps = cpu_t;
+                    cfg.cpu_duties = cpu_d;
+                    cfg.gpu_temps = gpu_t;
+                    cfg.gpu_duties = gpu_d;
+                    cfg.cpu_duty = cpu_duty;
+                    cfg.gpu_duty = gpu_duty;
+                    cfg.extra_duty = extra_duty;
+                    cfg.last_error = if error.is_empty() { None } else { Some(error.clone()) };
+                    cfg.blocked_raised = false;
+                    cfg.reassert = false;
+                }
 
-            let status = build_independent_status(&self.shared, &mut core, cpu_ok, cpu_temp, gpu_ok, gpu_temp, cpu_duty, gpu_duty, extra_duty, &error);
-            if let Ok(mut st) = self.shared.status.lock() {
-                *st = status.clone();
-            }
-            self.shared.independent_active.store(true, Ordering::SeqCst);
-            let generation = self.shared.independent_gen.fetch_add(1, Ordering::SeqCst) + 1;
-            log::write(&format!(
-                "Independent fan control enabled. CPU duty {}{}, GPU duty {}{}",
-                cpu_duty,
-                if cpu_ok { format!(" ({cpu_temp} °C)") } else { String::new() },
-                gpu_duty,
-                if gpu_ok { format!(" ({gpu_temp} °C)") } else { String::new() },
-            ));
-            spawn_independent_loop(self.shared.clone(), generation);
-            Ok(status)
-        })();
+                let status = build_independent_status(&shared, &mut core, cpu_ok, cpu_temp, gpu_ok, gpu_temp, cpu_duty, gpu_duty, extra_duty, &error);
+                if let Ok(mut st) = shared.status.lock() {
+                    *st = status.clone();
+                }
+                shared.independent_active.store(true, Ordering::SeqCst);
+                let generation = shared.independent_gen.fetch_add(1, Ordering::SeqCst) + 1;
+                log::write(&format!(
+                    "Independent fan control enabled. CPU duty {}{}, GPU duty {}{}",
+                    cpu_duty,
+                    if cpu_ok { format!(" ({cpu_temp} °C)") } else { String::new() },
+                    gpu_duty,
+                    if gpu_ok { format!(" ({gpu_temp} °C)") } else { String::new() },
+                ));
+                spawn_independent_loop(shared.clone(), generation);
+                Ok(status)
+            })();
 
-        match started {
-            Ok(_) => {
-                drop(core);
-                self.refresh_now();
-                Ok(())
+            match started {
+                Ok(_) => {
+                    drop(core);
+                    shared.force_full.store(3, Ordering::SeqCst);
+                    Ok(())
+                }
+                Err(e) => {
+                    shared.independent_active.store(false, Ordering::SeqCst);
+                    shared.independent_gen.fetch_add(1, Ordering::SeqCst);
+                    let _ = core.ensure_connected();
+                    core.stop_independent_flags();
+                    Err(e)
+                }
             }
-            Err(e) => {
-                self.shared.independent_active.store(false, Ordering::SeqCst);
-                self.shared.independent_gen.fetch_add(1, Ordering::SeqCst);
-                let _ = core.ensure_connected();
-                core.stop_independent_flags();
-                Err(e)
-            }
-        }
+        })?
     }
 
     pub fn apply_fan_preset(
@@ -1157,34 +1206,45 @@ impl HardwareManager {
                 _ => return Err("The curve must contain 15 points.".to_string()),
             }
         }
-        let mut core = self.shared.core.lock().map_err(|_| "hardware lock poisoned".to_string())?;
-        stop_independent_internal(&self.shared, &mut core);
-        let result = core.apply_fan_preset_internal(preset, fixed_percent, temps, duties);
-        drop(core);
-        if result.is_ok() {
-            self.refresh_now();
-        }
-        result
+        let temps = temps.map(|t| t.to_vec());
+        let duties = duties.map(|d| d.to_vec());
+        let shared = self.shared.clone();
+        run_on_mta("hw-fan-preset", move || {
+            let mut core = shared.core.lock().map_err(|_| "hardware lock poisoned".to_string())?;
+            stop_independent_internal(&shared, &mut core);
+            let result = core.apply_fan_preset_internal(preset, fixed_percent, temps.as_deref(), duties.as_deref());
+            drop(core);
+            if result.is_ok() {
+                shared.force_full.store(3, Ordering::SeqCst);
+            }
+            result
+        })?
     }
 
     pub fn set_charge_limit(&self, limit: i32) -> Result<(), String> {
-        let mut core = self.shared.core.lock().map_err(|_| "hardware lock poisoned".to_string())?;
-        let r = core.set_charge_limit(limit);
-        drop(core);
-        if r.is_ok() {
-            self.refresh_now();
-        }
-        r
+        let shared = self.shared.clone();
+        run_on_mta("hw-charge-limit", move || {
+            let mut core = shared.core.lock().map_err(|_| "hardware lock poisoned".to_string())?;
+            let r = core.set_charge_limit(limit);
+            drop(core);
+            if r.is_ok() {
+                shared.force_full.store(3, Ordering::SeqCst);
+            }
+            r
+        })?
     }
 
     pub fn set_mux(&self, discrete: bool) -> Result<(), String> {
-        let mut core = self.shared.core.lock().map_err(|_| "hardware lock poisoned".to_string())?;
-        let r = core.set_mux(discrete);
-        drop(core);
-        if r.is_ok() {
-            self.refresh_now();
-        }
-        r
+        let shared = self.shared.clone();
+        run_on_mta("hw-mux", move || {
+            let mut core = shared.core.lock().map_err(|_| "hardware lock poisoned".to_string())?;
+            let r = core.set_mux(discrete);
+            drop(core);
+            if r.is_ok() {
+                shared.force_full.store(3, Ordering::SeqCst);
+            }
+            r
+        })?
     }
 
     pub fn shutdown(&self) {
@@ -1196,6 +1256,7 @@ impl HardwareManager {
 
 fn spawn_independent_loop(shared: Arc<Shared>, generation: u64) {
     let _ = std::thread::Builder::new().name("independent-fans".into()).spawn(move || {
+        init_com_mta();
         loop {
             std::thread::sleep(Duration::from_millis(500));
             if !shared.independent_active.load(Ordering::SeqCst)
@@ -1620,5 +1681,26 @@ mod tests {
         }
         assert_eq!(curve_duty_at(10, &t, &d), percent_to_duty(25));
         assert_eq!(curve_duty_at(110, &t, &d), percent_to_duty(100));
+    }
+
+    #[test]
+    fn mta_worker_runs_off_the_calling_thread() {
+        let caller = std::thread::current().id();
+        let worker = run_on_mta("test-mta-thread", move || std::thread::current().id()).expect("worker");
+        assert_ne!(caller, worker);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn mta_worker_initializes_com_in_multithreaded_apartment() {
+        let (hr, kind, _qualifier) = run_on_mta("test-mta-apartment", || unsafe {
+            let mut kind: windows_sys::Win32::System::Com::APTTYPE = 0;
+            let mut qualifier: windows_sys::Win32::System::Com::APTTYPEQUALIFIER = 0;
+            let hr = windows_sys::Win32::System::Com::CoGetApartmentType(&mut kind, &mut qualifier);
+            (hr, kind, qualifier)
+        })
+        .expect("worker");
+        assert!(hr >= 0, "CoGetApartmentType failed: 0x{hr:08X}");
+        assert_eq!(kind, windows_sys::Win32::System::Com::APTTYPE_MTA);
     }
 }

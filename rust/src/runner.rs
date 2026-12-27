@@ -1,4 +1,4 @@
-//! Low-memory window host for Gigabyte Lite V1.0.
+//! Low-memory window host for Gigabyte Lite V1.0.1.
 //!
 //! Instead of `eframe` with an OpenGL (glow) or DX12 (wgpu) renderer, the UI
 //! is rasterized on the CPU by `egui_software_backend` and presented through
