@@ -1,4 +1,4 @@
-# Gigabyte Lite — V1.0
+# Gigabyte Lite — V1.0 - UNSTABLE
 
 A lightweight, native Windows alternative to GIGABYTE Control Center (GCC) for supported AORUS and AERO laptops. Gigabyte Lite controls the Embedded Controller (EC) directly through the official GIGABYTE ACPI/WMI interface and does not keep GCC background services running.
 
