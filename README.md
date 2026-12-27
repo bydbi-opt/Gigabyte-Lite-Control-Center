@@ -1,8 +1,8 @@
-# Gigabyte Lite — V0.3 BETA
+# Gigabyte Lite — V1.0
 
 A lightweight, native Windows alternative to GIGABYTE Control Center (GCC) for supported AORUS and AERO laptops. Gigabyte Lite controls the Embedded Controller (EC) directly through the official GIGABYTE ACPI/WMI interface and does not keep GCC background services running.
 
-> **V0.3 BETA** adds a read-only **Disk** page with drive health, NVMe SMART data, volumes and live disk activity, and fixes the GPU temperature getting stuck at 0 °C after gaming. It keeps all V0.2 BETA functionality, including the two selectable fan-control types (classic GCC-like control and independent closed-loop CPU/GPU fan curves). Core hardware control and disk monitoring have been physically tested only on **AORUS 15 9KF** with its single NVMe SSD. Other listed models are supported by the built-in model catalog but remain untested by the developer, and the disk page's multi-drive, non-NVMe and SMART-unavailable paths were not physically tested. Please read the warning and known limitations below.
+> **V1.0** is the polished release of the Rust rewrite. It keeps every V0.3 BETA capability — Classic and Independent fan control, safety gates, the read-only Disk page, GCC guard, setup/uninstaller flow and live language switching — together with the Telemetry page, saved curve presets, diagnostics bundle, Restore GCC and 16-language interface. V1.0 adds a fully redesigned, animated interface, a **CPU software renderer with no GPU driver stack** and an event-driven frame policy, bringing memory back from about 100 MB in the V0.4 preview to the V0.3 class while keeping the modern UI. The verified V0.3 BETA binaries in `Project\dist` are preserved untouched alongside `Project\dist\V1.0`. The V1.0 executable was live-tested on **AORUS 15 9KF** (GUI, all eight pages, tray, launch modes, diagnostics, language switching and EC restore on exit); see Verification status and Known limitations for the exact scope.
 
 ## ⚠️ Important warning
 
@@ -14,43 +14,47 @@ This software sends low-level commands to the Embedded Controller. **Use it at y
 > 2. **Active GCC conflict.** If GCC services, scheduled tasks, autostart entries, processes, or shortcuts are detected, every write action is blocked while read-only telemetry remains available. Gigabyte Lite offers to disable GCC background components after explicit confirmation; GCC files and drivers are preserved.
 > 3. **Feature tests.** On first run, Gigabyte Lite offers a hardware test. A feature that fails its test is permanently blocked for safety until the app is reinstalled.
 
-## ✨ What is included in V0.3 BETA
+## ✨ What is included in V1.0
 
-- Native .NET Framework 4.8 WinForms application, one executable, no GCC background services.
-- **Resilient GPU temperature:** 0 °C and out-of-range readings from the EC/WMI `getGpuTemp1` sensor are treated as unavailable; the app automatically falls back to NVIDIA NVML (from the installed NVIDIA driver) and periodically reconnects WMI so the EC sensor can recover without rebooting Windows. If neither source is valid, the UI shows “—” and independent mode runs the GPU fan at 100% for safety.
-- **Disk (read-only):** drive temperature, health, life remaining and free space; drive identity; the NVMe SMART / Health log; volumes with usage bars; and live read/write/activity/queue counters. The page only reads data — it never writes to the drive or changes its settings — and works independently of the hardware feature tests and the GCC write block. Non-NVMe drives, drives without a SMART log and missing performance counters fall back to “no data” explanations instead of errors.
-- Dark interface with English and Russian languages; switching language does not require a restart.
-- First-run language selection and an optional guided hardware test.
+- **Rust desktop application with a CPU software renderer:** a single native Windows executable built with Rust, egui 0.34.3, `egui_software_backend`, `softbuffer` and `winit`; no web view, no runtime, no separate background service and no GPU driver DLLs loaded by the renderer.
+- **Low memory and CPU:** direct CPU rasterization with no large texture cache, hidden/minimized windows skipping rasterization, event-driven frames, tray listeners on dedicated threads, and live sampling once per second. Measured on the reference laptop: about **37–39 MB working set / 18–20 MB private bytes** in the idle window, **28.6 MB / 10.2 MB** when started hidden in the tray, and **1.25–2.81 % of one core** at idle (0 % while hidden in the tray, within sampling resolution).
+- **Redesigned visual interface:** dark navy gradient background with warm and cool glows, an illuminated sidebar, rounded cards with soft shadows, orange accent highlights, custom-painted icons and controls, hover/selection animations, animated page fade-and-slide transitions and a slide-in/fade-out toast. Decorative effects are static at rest so idle CPU stays low.
+- **16 interface languages** with live switching and complete translation coverage (no bundled fonts). Russian, Simplified Chinese, Japanese and Korean were visually checked in V1.0 for glyph coverage; all 16 are checked automatically for key and placeholder completeness.
+- **Eight pages:** Overview, Telemetry, Fans, Power, Battery, Disk, Lighting and Settings.
 - **Overview profiles:** Quiet, Balanced, Gaming and Turbo. In the classic fan mode a profile combines fan mode, Windows power mode and the model-specific PL1/PL2 target; in the independent fan mode a profile changes only the Windows power mode and PL1/PL2, while the fans keep following their CPU/GPU curves.
+- **Telemetry and thermal alerts:** live history charts for temperatures, fan RPM and fan duty; session minimum/average/maximum statistics; CSV export; a CPU temperature alert with a 5 °C hysteresis and an optional emergency 100% fan override that restores the previous fan mode automatically.
 - **Fans — two selectable fan-control types:**
   - **Classic (as in GCC):** Quiet, Normal, Gaming, Turbo, fixed percentage and 15-point custom EC curve modes; live CPU/GPU temperatures and fan RPM. This is the default and matches the V0.1 behavior.
   - **Independent fans (CPU/GPU):** closed-loop control where the CPU fan follows only CPU temperature and the GPU fan follows only GPU temperature. Each fan has its own 15-point curve (30–100 °C, 25–100%). Duties are interpolated linearly and written to the EC smoothly every 0.5 s only when the target changes — there is no stepped EC curve. On models with more than two fans, Fan3/Fan4 receive the higher of the CPU/GPU duties.
-- **Power:** Windows power mode selection and CPU power-limit targets where the GIGABYTE power driver is available.
+  - **Saved curve presets:** up to 8 named presets store both independent CPU/GPU curves and can be applied or deleted with one click.
+- **Power:** Windows power mode selection and CPU power-limit targets (PL1/PL2) where the GIGABYTE power driver is available, plus MUX read-only detection and safe switching with a reboot prompt.
 - **Battery:** charge limit 60%, 80% or 100%, with the limit restored after reboot.
-- **Lighting:** keyboard RGB, lightbar RGB where supported, effects, colors, speed, brightness, direction and zone selection. The off state is restored after reboot.
-- **MUX:** read-only detection in tests and safe switching with a reboot prompt.
-- **Tray and hotkeys:** tray menu, single-instance protection, profile hotkeys, autostart through Task Scheduler with the highest available privileges.
-- **Per-model support:** two- or three-fan models, keyboard-only lighting, lightbar models and AORUS 16X projection-light models.
-- **Automatic updates:** checks GitHub Releases first, with a fallback to the `update.json` file in the repository.
-- **C# installer and uninstaller:** no PowerShell scripts are required from the user.
-- **No USB charging while asleep:** the option was removed completely.
+- **Disk (read-only):** drive temperature, health, life remaining and free space; drive identity; the NVMe SMART / Health log; volumes with usage bars; and live read/write/activity/queue counters. The page only reads data — it never writes to the drive or changes its settings — and works independently of the hardware feature tests and the GCC write block.
+- **Lighting:** keyboard RGB, lightbar RGB where supported, effects, colors, speed, brightness, direction and zone selection. The off state is restored after reboot and disabled lighting is explicitly switched off.
+- **Resilient GPU temperature:** 0 °C and out-of-range readings from the EC/WMI `getGpuTemp1` sensor are treated as unavailable; the app automatically falls back to NVIDIA NVML (from the installed NVIDIA driver) and periodically reconnects WMI so the EC sensor can recover without rebooting Windows. If neither source is valid, the UI shows “—” and independent mode runs the GPU fan at 100% for safety.
+- **Diagnostics bundle:** one click packages logs, settings, GCC state, hardware snapshot, disk summary and telemetry history into a ZIP for bug reports. A read-only `--diagnose` command-line mode creates the same bundle without opening the main window.
+- **Updates:** manual and automatic checks (at most once per 24 hours), GitHub Releases first with the `update.json` fallback, HTTPS-only GitHub hosts, installer size and SHA-256 verification.
+- **GCC management:** runtime GCC guard with a permanent banner while GCC is active, after-confirmation cleanup, and a **Restore GCC** button on the Settings page to re-enable GCC services and startup entries that Gigabyte Lite disabled earlier.
+- **Tray and hotkeys:** tray menu with optional live CPU/GPU temperature tooltip, single-instance protection with wake-up of the existing window, global hotkeys (Ctrl+Alt+1…4 for classic cooling presets and Ctrl+Alt+P for the Windows power mode), autostart through Task Scheduler with the highest available privileges, resume-from-sleep restore and safe EC auto-restore on exit.
+- **Per-model support:** two-, three- and four-fan models, keyboard-only lighting, lightbar models and AORUS 16X projection-light models.
+- **C# installer and uninstaller:** built from the proven V0.3 setup sources with the Rust executable as payload; no PowerShell scripts are required from the user.
+- **No USB charging while asleep:** the option was removed completely and is not present in V1.0.
 
-## 🆕 What's new in V0.3 BETA
+## 🆕 What's new in V1.0
 
-- **Fixed GPU temperature stuck at 0 °C after gaming.** After gaming, the EC/WMI `getGpuTemp1` method could keep returning 0 until Windows was rebooted, so the app displayed 0 °C and the independent GPU fan curve used 0 °C. V0.3 treats 0 °C as invalid, reads the GPU temperature directly through the NVIDIA Management Library (`nvml.dll` from the installed NVIDIA driver) when the EC value is unavailable, retries the EC sensor and periodically reconnects WMI so it can recover without a reboot, and shows “—” with a 100% GPU fan safety duty if no valid source exists.
-- **New read-only Disk page** between Battery and Lighting. Navigation order is now Overview, Fans, Power, Battery, Disk, Lighting, Settings.
-  - **Top cards:** drive temperature, health (`Good` / `Warning` / `Critical` / `—`), life remaining (100% minus NVMe “percentage used”) and free space across the selected drive's volumes.
-  - **Drive selector and identity card:** one tab per physical drive when more than one is present; model, disk index, interface/bus type, capacity (formatted and exact bytes), firmware, serial number, Windows status and assigned volumes.
-  - **NVMe health and SMART card:** 16 fields from the NVMe SMART / Health log (log page 0x02) — critical warning flags, composite temperature and sensors 1/2, available spare and threshold, life remaining, data written, data read, power-on hours (with days), power cycles, unsafe shutdowns, media errors, error log entries, controller busy minutes, host read/write commands, warning and critical temperature time.
-  - **Volumes and free space card:** up to four mounted volumes with letter, label, file system, used/total/free sizes and a usage bar, plus a total-free summary. Volumes are mapped to their physical drive through Windows volume disk extents.
-  - **Live activity cards:** read and write throughput (MB/s), activity percentage and queue length from Windows physical-disk performance counters. The page refreshes performance every 2 s, does a full device/SMART/volume read every third tick (about 6 s) and immediately when the page is opened. The timer stops when the page is hidden and skips polling while the window is minimized or hidden; reads run on a background thread.
-  - **Health logic:** NVMe critical warning flags → Critical; available spare at or below its threshold, non-zero media errors, or wear of 95% or more → Warning; otherwise Good. For non-NVMe drives the page uses ATA SMART failure prediction (`IOCTL_STORAGE_PREDICT_FAILURE`) and the Windows disk status; if no health source is available it shows “—”.
-  - **Graceful fallbacks:** a drive without the NVMe SMART log shows an explanation with the ATA prediction or Windows status; drives with no mounted volumes, no performance counters or no detected drives show “—” and explanatory text instead of errors. Some USB, RAID and virtual drives may not report health data.
-  - **Read-only by design:** device and volume handles are opened with desired access 0 (no read/write data access), only query IOCTLs and read-only WMI/`DriveInfo` calls are used, and no vendor tools or drive settings changes are involved. The page is not gated by the hardware feature tests and, like Settings, is not blocked while GCC is active.
-  - **English / Russian live switch:** all labels, units and number formatting follow the selected language and update immediately, keeping the Disk page selected.
-- **Settings migration:** `SettingsVersion` is now `5`. Existing settings are upgraded automatically; because the new page was inserted at index 4, the saved `LastPage` values for Lighting (4) and Settings (5) are shifted to 5 and 6 so existing users stay on the same page. `LastPage` is clamped to `0..6`, and the tray “Settings…” item opens page 6.
-- **Version metadata updated everywhere** to V0.3 BETA / 0.3.0.0 (app, setup, manifests, AUMID `GigabyteLite.V0.3BETA` and documentation).
-- **V0.2 BETA behavior preserved:** Classic/Independent fan control, safety gates, English/Russian live switch, no GCC background services and no bundled GIGABYTE drivers. The settings format is now `SettingsVersion` 5 because of the Disk page; earlier settings are migrated automatically (`LastPage` 4→5 and 5→6 so existing users stay on the same page).
+- **Release version.** The application reports `V1.0` / file version `1.0.0.0`, AUMID `GigabyteLite.V1.0`, window/task title `Gigabyte Lite V1.0`, and is built into `Project\dist\V1.0` by `Project\build-v1.ps1`. The scheduled task and installer identity remain `GigabyteLite`, and the settings schema remains version 6, so existing V0.4 settings load without migration or page shifts. The V0.4 preview was never published as a GitHub release; its stale `Project\dist\V0.4` output and `build-v04.ps1` script were removed.
+- **CPU software-rendered UI engine.** The previous OpenGL/D3D presentation path (`eframe`/`glow`) loaded a large GPU driver stack (about 60 MB of driver memory on the reference NVIDIA laptop) and pushed the window to about 100 MB. V1.0 uses egui 0.34.3 with `egui_software_backend` 0.0.3, `softbuffer` 0.4.8 and `winit` 0.30.13 through a custom window host (`Project\rust\src\runner.rs`). Frames are rasterized on the CPU and presented through GDI; the renderer does not load OpenGL, D3D or Vulkan driver DLLs. NVML is still loaded only when the EC GPU temperature sensor is unavailable, and the GIGABYTE power driver is used only for PL1/PL2 when present.
+- **Memory and CPU optimizations:**
+  - the software renderer runs with its tile/primitive cache disabled (`with_caching(false)`), removing roughly 15–20 MB of private memory that was almost as large as a framebuffer;
+  - hidden and minimized windows still process tray, hotkey and background events, but skip rasterization and presentation; tray-icon and tray-menu events are handled by two blocking listener threads that wake the UI loop through a Win32 message hook;
+  - pointer and keyboard input repaints are throttled to about 30 fps, while real animations schedule their own frames;
+  - the Overview ring gauges are drawn directly without a continuous 0.35 s tween; hover, selection, page-transition and toast animations repaint only while they are actually changing;
+  - the toast animates its entrance and exit only and sleeps at a scheduled wake-up while it rests on screen; live values refresh once per second and Ready mode runs one frame per sampling interval instead of a fixed 60 fps redraw;
+  - the font set loads Segoe UI regular/bold (Arial fallback) from Windows and only one CJK face when Simplified Chinese, Japanese or Korean is active; `seguisym.ttf` is no longer loaded, and bold text reuses the regular CJK face.
+- **Redesigned interface.** The V0.4 layout was restyled into a polished dark theme: gradient panel and sidebar, accent glows, shadowed cards, animated navigation selection with an accent bar, animated buttons/cards/toggles/tabs, 0.22 s page fade + upward slide, 4.5 s toast with 180 ms fade-in and 320 ms fade-out, and custom-painted vector navigation icons. All animations respect the low-CPU frame policy.
+- **Tray and hidden-window reliability.** Tray listeners no longer rely on the UI frame loop to poll events; `tray-icon` and `muda` menu events are queued and wake the event loop immediately. This keeps `--tray`, minimize-to-tray, the tray menu, second-instance wake-up and clean tray Exit responsive while hidden.
+- **Carried over from the Rust rewrite and included in V1.0:** Telemetry page with history charts, session statistics, CSV export and thermal alerts; saved independent-curve presets; diagnostics bundle and `--diagnose`; improved update checks; Restore GCC in Settings; lighting-off persistence across reboots; whole-area clickable cards; updater version fallback; the eight-preset cap in settings normalization; and 16 languages.
+- **Bug fixes and hardening verified in V1.0:** clean exit through the tray restores automatic EC fan control; minimized/hidden CPU usage is effectively zero; the 30 fps input throttle and event-driven frames eliminate idle redraw storms; the application icon, single embedded manifest, version metadata and embedded setup payload were verified for V1.0.
 
 ## 💻 Primary test device
 
@@ -63,20 +67,34 @@ This software sends low-level commands to the Embedded Controller. **Use it at y
 | Display | 15.6" 360 Hz |
 | Storage | GIGABYTE AG4512G-SI B10 512 GB NVMe SSD (one physical drive with `C:` and `D:` volumes) |
 
-The physical tests covered EC reads, fan modes, independent CPU/GPU fan control, charge limit, MUX reads, keyboard and lightbar RGB, profile application, restart restore, resume from sleep, and GCC conflict blocking. On the AORUS 15 9KF the independent-mode tachometer channels are swapped (the first EC RPM channel reports the GPU fan and the second reports the CPU fan); the app maps them correctly for this model. PL1/PL2 writes require the GIGABYTE `YccDrvv3` driver, which is normally installed by official GCC; they are not available on a clean Windows installation without that driver. For V0.3, the GPU fallback path was additionally verified on the AORUS 15 9KF with a forced `getGpuTemp1 = 0` test build: the interface showed the live NVML temperature instead of 0 °C and logged the fallback. The Disk page was verified on the same laptop's single NVMe SSD: the module test read the NVMe SMART log, volumes `C:`/`D:` and WMI performance data, and the live UI was checked in Russian and English, including live read activity under an unbuffered read load and reopening directly on the Disk page after restart.
+V0.3 BETA was physically tested on this laptop: EC reads, fan modes, independent CPU/GPU fan control, charge limit, MUX reads, keyboard and lightbar RGB, profile application, restart restore, resume from sleep, and GCC conflict blocking. On the AORUS 15 9KF the independent-mode tachometer channels are swapped (the first EC RPM channel reports the GPU fan and the second reports the CPU fan); the app maps them correctly for this model. PL1/PL2 writes require the GIGABYTE `YccDrvv3` driver, which is normally installed by official GCC; they are not available on a clean Windows installation without that driver. The GPU fallback path was verified on V0.3 with a forced `getGpuTemp1 = 0` test build (the interface showed the live NVML temperature instead of 0 °C and logged the fallback). The Disk page was verified on the same laptop's single NVMe SSD in Russian and English, including live read activity under an unbuffered read load.
+
+### Verification status of V1.0 (27.12.2026)
+
+- **Build:** `cargo check` and the release build completed with zero warnings; `cargo test` passed **50 tests, 0 failed** (unit tests never touch real HID/EC hardware); `Project\build-v1.ps1` exited with code 0.
+- **Binaries:** `Project\dist\V1.0\GigabyteLite.exe` — 5 214 720 bytes, SHA-256 `389E9CD5A3CB3A61D5BF5710A3CBB8845DA0108292624BB77E30D30939D4EBD9`; `Project\dist\V1.0\GigabyteLiteSetup.exe` — 5 708 800 bytes, SHA-256 `E900DB1D0F18CDF2B6B125D11DD8912F211617AE014C3EB8790072D03A4F292D`; `SHA256SUMS.txt` lists both. The setup program is assembly version 1.0.0.0 and embeds a payload byte-identical to the distributed `GigabyteLite.exe`.
+- **Metadata:** both files report `FileVersion`/`ProductVersion` 1.0.0.0; the application description is `Gigabyte Lite V1.0`; the Rust executable contains exactly one `requestedExecutionLevel` manifest entry (`requireAdministrator`, PerMonitorV2 DPI awareness, long-path awareness). The V0.3 BETA binaries in `Project\dist` were not modified (hashes checked after the build).
+- **Read-only diagnostics:** `GigabyteLite.exe --diagnose` exited with code 0 and wrote `diagnostics-20261227-120044.zip` (333 559 bytes) containing `README.txt`, `app-info.txt` with `Gigabyte Lite V1.0` / `1.0.0.0`, `hardware.txt`, `disks.txt`, `gcc.txt`, `logs/GigabyteLite.log`, `logs/runtime.log`, `logs/install.log`, `settings.json` and `state.json`; the live `settings.json` was not modified by that mode. A release message box confirmed the saved path.
+- **Live GUI on AORUS 15 9KF (Windows 11, Russian UI, 125 % display scaling):** all eight pages were opened and inspected from screenshots (Overview, Telemetry, Fans, Power, Battery, Disk, Lighting, Settings). The READY phase rendered correctly, startup restored independent fan control and the charge limit, and the GPU temperature fallback state remained valid.
+- **Live languages:** switching Russian → Simplified Chinese → Japanese → Korean → Russian applied live without a restart; CJK text and symbols rendered without missing-glyph boxes, including on the Settings and Overview pages.
+- **Live toast:** changing a setting produced the slide-in/fade toast; measured CPU while a toast was on screen was about 16 % of one core over five seconds including input and normal refreshes, and the toast became static for its hold period.
+- **Live tray and launch modes:** closing the window with `MinimizeToTray` enabled hid the app while it kept running (0 % CPU over 6 s); a second launch exited and woke the existing window; `--tray` started hidden (28.6 MB working set / 10.2 MB private, 0.26 % CPU) and a second launch showed the window; the tray menu opened and **Exit** cleanly ended the app, logging `Fans returned to automatic EC control before exit`.
+- **Measured footprint:** idle window 37.4–38.5 MB working set / 18.2–19.4 MB private bytes (Working Set - Private 18.1 MB) with 1.25–2.81 % CPU of one core; after visiting all eight pages and triggering a toast, 41.6–43.3 MB working set / 22–24 MB private; hidden window 41.9 MB / 22.7 MB with 0 % CPU.
+- **Not re-exercised live in this V1.0 session:** EC/HID writes other than the startup fan/charge restore, thermal-alert emergency override on real fans, curve-preset UI actions, Restore GCC, a downloaded update and a full install/uninstall run of the V1.0 setup. The V1.0 setup was validated by compilation, metadata and embedded-payload identity; the installed V0.3 BETA was intentionally left in place.
 
 ## 🌀 Independent fan control in detail
 
 - **Isolation:** the CPU fan is driven only by CPU temperature and the CPU curve; the GPU fan is driven only by GPU temperature and the GPU curve. Neither curve reads the other temperature.
 - **GPU temperature source:** the primary reading is the EC/WMI `getGpuTemp1` method. Values of 0 °C or outside 1–125 °C are rejected; if the EC sensor is stuck, the controller uses the NVIDIA NVML reading (when available) or 100% GPU fan duty for safety until a valid reading returns.
-- **Curves:** 15 monotonic points per fan, temperatures 30–100 °C and duties 25–100%. Points can be dragged on the chart or reset to the default curve.
+- **Curves:** 15 monotonic points per fan, temperatures 30–100 °C and duties 25–100%. Points can be dragged on the chart or reset to the default curve. Both curves can be saved as named presets (up to 8) and re-applied later.
 - **Smooth regulation:** the target duty is linearly interpolated and the closed-loop controller runs in the background every ~0.5 s, writing the EC only when the duty changes, so fan speed changes are smooth instead of following a stepped EC curve.
 - **Switching modes:** selecting "Classic" stops the independent loop and restores the classic fan controls. Selecting "Independent" starts the closed-loop controller with the saved CPU/GPU curves.
 - **Profiles in independent mode:** Overview profile cards keep setting the Windows power mode and PL1/PL2 target, but do not replace the fan curves. Classic presets, fixed speed, the 15-point EC curve and fan-preset hotkeys are disabled while independent control is active.
 - **Startup:** when "Restore fan profile on start" is enabled, the saved independent controller starts automatically with the saved curves. If restoring was skipped (for example, by a test snapshot) or disabled, the Fans page shows that independent control is not running and offers "Apply curves".
 - **Sleep and exit safety:** after resume from sleep the app reapplies the settings and resumes the independent loop. On a normal exit or Windows shutdown the fans are returned to automatic EC control (`SetFixedFanStatus=0`, `SetStepFanStatus=0`, `SetAutoFanStatus=1`, `SetNvThermalTarget=0`) if the independent loop was active. If GCC is active (or EC writes fail), the automatic restore is skipped and the GCC guard stays in control.
 - **GCC conflict:** while GCC is active, the independent loop pauses and all EC writes remain blocked; when GCC is deactivated, control resumes with the saved curves.
-- **Settings migration:** existing V0.1 settings are upgraded automatically (`SettingsVersion` 4) and stay in the classic GCC-like fan mode until you select the independent mode; V0.3 then upgrades them to `SettingsVersion` 5 and shifts `LastPage` as described above.
+- **Thermal override interaction:** if the emergency fan override triggers while independent control is active, both fans run at 100% using flat curves; when the CPU cools by 5 °C below the threshold, the saved independent curves are restarted automatically.
+- **Settings migration:** existing V0.1 settings are upgraded automatically (`SettingsVersion` 4) and stay in the classic GCC-like fan mode until you select the independent mode; V0.3 upgrades them to `SettingsVersion` 5 and the Rust rewrite (V0.4/V1.0) upgrades them to `SettingsVersion` 6 with the `LastPage` shift described above. V0.4 and V1.0 share schema version 6.
 
 ## 📋 Supported models
 
@@ -114,18 +132,31 @@ The list below is an **allowlist**. If your model is not present, both the insta
 
 </details>
 
-> **Fan and lighting capabilities** are assigned per model in the built-in catalog. Three-fan models, lightbar models and tachometer/RPM channel mappings are listed in `src/ModelCatalog.cs`. AORUS 16X 2024 models use the projection-light layout; the exact projection HID protocol has not been verified on physical hardware yet.
+> **Fan and lighting capabilities** are assigned per model in the built-in catalog (`Project\src\ModelCatalog.cs`, mirrored in `Project\rust\src\models_generated.rs`). Three-fan models, lightbar models and tachometer/RPM channel mappings are listed there. AORUS 16X 2024 models use the projection-light layout; the exact projection HID protocol has not been verified on physical hardware yet.
 
 ## 🌐 Languages
 
-- English (`en`) — default
-- Russian (`ru`)
+V1.0 includes 16 left-to-right interface languages:
 
-The language can be changed in Settings and applies immediately to the main window and menus. More languages are planned after V0.3 BETA.
+| Code | Language | Code | Language |
+| --- | --- | --- | --- |
+| `en` | English (default, fallback) | `uk` | Українська |
+| `ru` | Русский | `tr` | Türkçe |
+| `de` | Deutsch | `zh-CN` | 简体中文 |
+| `fr` | Français | `ja` | 日本語 |
+| `es` | Español | `ko` | 한국어 |
+| `it` | Italiano | `vi` | Tiếng Việt |
+| `pt-BR` | Português (Brasil) | `id` | Bahasa Indonesia |
+| `pl` | Polski | `nl` | Nederlands |
+
+- The language can be changed in **Settings → Interface language** (or in the first-run language chooser) and applies immediately to the main window, dialogs and tray menu without a restart.
+- Translations are stored as `key=value` text files in `Project\rust\i18n\` and embedded at compile time. English is the base language (434 keys); any missing key falls back to English. Unit tests verify that every language covers every English key with matching `{}` placeholders and line-break counts.
+- Fonts are not bundled. At runtime the app loads Segoe UI regular and bold from `%WINDIR%\Fonts` (falling back to Arial if Segoe UI is missing). For Simplified Chinese, Japanese or Korean it additionally loads one CJK face (`msyh.ttc`, `YuGothR.ttc` or `malgun.ttf`) and reuses it for bold text; `seguisym.ttf` is no longer loaded. The font set is rebuilt when the language changes. If a system font is missing, egui's built-in fonts are used as the final fallback.
+- Right-to-left languages (for example Arabic) are not included because the egui text engine does not implement bidirectional text layout.
 
 ## 📥 Installation
 
-1. Run `GigabyteLiteSetup.exe` as administrator.
+1. Run `Project\dist\V1.0\GigabyteLiteSetup.exe` as administrator.
 2. The installer checks the laptop model **before** touching WMI, drivers or the network. An unsupported model is blocked and nothing is changed.
 3. The environment check verifies the GIGABYTE WMI classes and locates `acpimof.dll` and `YccDrvv3.dll` without modifying them.
 4. If the required GIGABYTE components are missing, the installer offers:
@@ -137,6 +168,8 @@ The language can be changed in Settings and applies immediately to the main wind
 5. Before running an official GCC installer, its Authenticode signature and publisher are verified. Unsigned or untrusted files are not launched.
 6. If GCC requires a reboot, the installer registers a one-time continuation and resumes cleanup after the next sign-in.
 7. After installation, the app starts and offers language selection and the hardware test on first run.
+
+The V1.0 setup is compiled from the same installer/uninstaller sources as V0.3 BETA (`Project\setup`) in a temporary folder, with the version strings changed to V1.0 / 1.0.0.0 and the Rust executable embedded as `GigabyteLiteSetup.Payload.exe`. Installation paths and the scheduled task name (`GigabyteLite`) are unchanged. Settings in `%ProgramData%\GigabyteLite` are preserved and migrated on first launch. The verified V0.3 BETA setup and application remain available in `Project\dist` as a fallback; do not run V1.0 and V0.3 at the same time because they share the single-instance mutex and the EC.
 
 The installer does **not** bundle, copy or redistribute `acpimof.dll`, `YccDrvv3.dll`, GCC executables or GIGABYTE drivers. Only the official GCC installer obtained from GIGABYTE can install those components, after user consent.
 
@@ -150,7 +183,7 @@ If official GCC is already installed, setup can disable its services and autosta
 - stores the previous state in `%ProgramData%\GigabyteLite\state.json`;
 - logs every step to `%ProgramData%\GigabyteLite\install.log`.
 
-No cleanup happens silently. If the user leaves GCC enabled, Gigabyte Lite starts in read-only/blocked mode and explains why.
+No cleanup happens silently. If the user leaves GCC enabled, Gigabyte Lite starts in read-only/blocked mode and explains why. If cleanup was performed, the Settings page in the app offers **Restore GCC** to re-enable the saved components later.
 
 ## 🗑️ Uninstallation
 
@@ -169,17 +202,25 @@ The uninstall log is copied to `%TEMP%\GigabyteLite-uninstall.log` before local 
 
 ## 🛠️ Technical details
 
-- **EC access:** `root\WMI` classes `GB_WMIACPI_Get` and `GB_WMIACPI_Set`.
-- **Timeouts:** every EC/WMI command has a 1–2 second timeout; the app never waits indefinitely.
-- **Snapshot and restore:** before hardware tests, fan/PWM state, charge limit, RGB color and PL1/PL2 values are captured. Failed tests are rolled back, and a pending restore is applied on the next launch. Independent-mode snapshots hold the EC in a safe state during tests and the saved settings reapply the independent curves afterwards.
-- **Feature gates:** Unknown → test offered; Passed → feature enabled; Failed → feature permanently blocked.
-- **GCC runtime guard:** checked on every app launch and before hardware actions. While GCC is active, all write actions are blocked and a permanent banner is shown. After a successful disable, the active profile is applied again. The Disk page and Settings remain available because they do not write hardware state.
+- **Stack:** Rust (edition 2021), egui 0.34.3, `egui_software_backend` 0.0.3, `softbuffer` 0.4.8, `winit` 0.30.13, `bytemuck`, `tray-icon` 0.21, `image`, `wmi`, `windows-sys`, `serde`/`serde_json`, `sha2`, `quick-xml`. No web view, no runtime, no separate background service, and the renderer does not load GPU driver DLLs.
+- **Rendering and frame policy (`Project\rust\src\runner.rs`):** the window is hosted directly with `winit`. `EguiSoftwareRender::new(ColorFieldOrder::Bgra).with_caching(false)` rasterizes each frame on the CPU into a `softbuffer` surface (GDI `BitBlt` on Windows). No native OpenGL/D3D/Vulkan context is created. Hidden or minimized windows still run frames for background work, but skip rasterization and presentation. Tray and second-instance events wake the loop immediately. Pointer/keyboard-driven redraws are spaced by at least `INPUT_FRAME_INTERVAL = 33 ms`; animations request their own frames; Ready mode samples once per second and sleeps until the next sample (`wait = (1000 - since + 30).clamp(80, 1030)` to compensate for egui's fixed predicted frame time). This is what keeps idle CPU low with the direct CPU rasterizer.
+- **EC access:** `root\WMI` classes `GB_WMIACPI_Get` and `GB_WMIACPI_Set`, through the official GIGABYTE ACPI-WMI provider.
+- **Timeouts:** every EC/WMI command has a bounded timeout; the app never waits indefinitely. Live polling runs on a background thread with periodic full reads.
+- **Snapshot and restore:** before hardware tests, fan/PWM state, charge limit, RGB on/off state, RGB color/details and PL1/PL2 values are captured. Failed tests are rolled back, and a pending restore is applied on the next launch. Disabled keyboard or light bar lighting is explicitly switched off during restore. Independent-mode snapshots hold the EC in a safe state during tests and the saved settings reapply the independent curves afterwards.
+- **Feature gates:** Unknown → test offered; Passed → feature enabled; Failed → feature permanently blocked. **Reset settings** keeps the hardware test results and the current language, stops independent fan control, and returns other options to their defaults.
+- **GCC runtime guard:** checked on every app launch and before hardware actions. While GCC is active, all write actions are blocked and a permanent banner is shown. After a successful disable, the active profile is applied again. Overview, Telemetry, Disk and Settings remain viewable; read-only data stays available, and writes (including emergency fan override) are refused.
 - **Independent fan controller:** runs in the background (about every 0.5 s), reads CPU/GPU temperature and PWM, calculates the 15-point curve target with linear interpolation, and writes only changed duties. On AORUS 15 9KF (`X5LBVF`) the two EC RPM channels are swapped, so the app maps them to the correct CPU/GPU fan. Exit and shutdown return the fans to automatic EC control; `WM_POWERBROADCAST` resume reapplies the saved settings.
-- **GPU temperature:** primary source is EC/WMI `getGpuTemp1`; 0 °C is invalid. If the primary value is unavailable, the app tries NVIDIA NVML (`nvml.dll`) and reconnects WMI after repeated failures (at most once every 15 s) so the EC sensor can recover without a reboot. Source changes are written to the log; the independent controller uses the same reader and falls back to 100% GPU duty when no valid temperature exists.
-- **Disk monitoring (`src\DiskMonitor.cs`, `src\DiskPage.cs`):** read-only. Physical drives are opened with `CreateFileW` desired access `0`; the storage descriptor and NVMe SMART / Health log (log page 0x02) are read with `IOCTL_STORAGE_QUERY_PROPERTY`; non-NVMe drives are queried with `IOCTL_STORAGE_PREDICT_FAILURE`; volumes use `DriveInfo` and `IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS`; model, capacity, status and serial fallbacks come from WMI `Win32_DiskDrive`; live activity comes from WMI `Win32_PerfFormattedData_PerfDisk_PhysicalDisk`. The page does not require a feature test, does not use external tools and is not affected by the GCC write block.
-- **State files:** runtime settings live in `%ProgramData%\GigabyteLite\settings.json` (`SettingsVersion` 5 in V0.3; earlier settings are migrated automatically, including the `LastPage` shift 4→5 and 5→6); shared GCC state lives in `state.json`; logs are written to the same folder.
-- **Privileges:** the app runs elevated through the `GigabyteLite` scheduled task with `RunLevel Highest` and an interactive token.
-- **Single instance:** `Global\GigabyteLite.SingleInstance`.
+- **GPU temperature (`src\hardware.rs`):** primary source is EC/WMI `getGpuTemp1`; 0 °C is invalid. If the primary value is unavailable, the app tries NVIDIA NVML (`nvml.dll`) and reconnects WMI after repeated failures (at most once every 15 s) so the EC sensor can recover without a reboot. Source changes are written to the log; the independent controller uses the same reader and falls back to 100% GPU duty when no valid temperature exists.
+- **Telemetry (`src\telemetry.rs`, `src\page_telemetry.rs`):** samples are collected once per second while the app is running with a healthy controller snapshot. History is kept in memory only (up to 3,600 samples) and is not sent anywhere; the session statistics accumulate until the app exits or the history is cleared. CSV export goes to `%ProgramData%\GigabyteLite\exports`.
+- **Thermal alert (`src\telemetry.rs`, `src\ui_app.rs`):** the state machine triggers when CPU temperature ≥ threshold and clears at ≤ threshold − 5 °C. In classic mode the override applies a fixed 100% fan preset; in independent mode it starts the closed-loop controller with flat 100% CPU/GPU curves. The previous settings are captured and restored when the alert clears. The override state is not persisted across restarts.
+- **Disk monitoring (`src\disk.rs`, `src\page_disk.rs`):** read-only. Physical drives and volumes are opened with `CreateFileW` desired access `0`; the storage descriptor and NVMe SMART / Health log (log page 0x02) are read with `IOCTL_STORAGE_QUERY_PROPERTY`; non-NVMe drives are queried with `IOCTL_STORAGE_PREDICT_FAILURE`; volumes use `GetDiskFreeSpaceExW`/`GetVolumeInformationW` and `IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS`; model, capacity, status and serial fallbacks come from WMI `Win32_DiskDrive`; live activity comes from WMI `Win32_PerfFormattedData_PerfDisk_PhysicalDisk`. The page does not require a feature test, does not use external tools and is not affected by the GCC write block.
+- **Diagnostics (`src\diagnostics.rs`):** the bundle is a stored (uncompressed) ZIP written by a built-in writer using CRC-32. Contents: `README.txt`, `app-info.txt`, `hardware.txt`, `disks.txt`, `gcc.txt`, optional `telemetry.csv`, `logs/GigabyteLite.log`, `logs/runtime.log`, `logs/install.log`, `settings.json`, `state.json`; each copied file is capped at the last 1 MB. Exports are saved to `%ProgramData%\GigabyteLite\exports`.
+- **Updates (`src\update.rs`):** GitHub Releases API (`api.github.com/repos/bydbi-opt/Gigabyte-Lite-Control-Center/releases?per_page=10`) first, raw `https://raw.githubusercontent.com/bydbi-opt/Gigabyte-Lite-Control-Center/main/update.json` fallback. Only HTTPS on `github.com`, `*.github.com` and `*.githubusercontent.com` is trusted. Asset priority: exact `GigabyteLiteSetup.exe`, other `*setup*.exe`, any `.exe`. Download requires at least 100,000 bytes and verifies size and SHA-256 when supplied. Version comparison uses `log::VERSION` / `log::VERSION_NUM` (`1.0.0.0`); a published release older than or equal to the running version is not offered, and a beta build is superseded by a stable release of the same numeric version.
+- **State files:** runtime settings live in `%ProgramData%\GigabyteLite\settings.json` (`SettingsVersion` 6 in V1.0, unchanged from V0.4; the V0.3 PascalCase JSON layout is kept and earlier settings are migrated automatically, including the V0.3→V0.4/V1.0 `LastPage` shift); shared GCC state lives in `state.json`; logs are written to `GigabyteLite.log` (rotated to `GigabyteLite.log.old` when larger than 2 MB on start); test snapshots in `test-snapshot.json`; exports in `exports\`.
+- **Settings writing:** settings are saved atomically (`.json.tmp` then rename) with a `.json.bak` copy and several retries if another process briefly holds the file.
+- **Privileges:** the app runs elevated through the `GigabyteLite` scheduled task with `RunLevel Highest` and an interactive token; the manifest requests administrator rights. `--diagnose` does not require elevation.
+- **Single instance:** mutex `Global\GigabyteLite.SingleInstance`; a second launch wakes the existing window (including a hidden tray instance). The tray instance starts with `--tray`.
+- **Command-line flags:** `--tray` starts minimized to the notification area; `--diagnose` writes a read-only diagnostics bundle and exits (showing a message box in release builds).
 - **No hidden changes:** Gigabyte Lite does not disable UAC or Defender, does not install telemetry, and does not execute unsigned installers.
 
 ## 🔨 Building from source
@@ -187,22 +228,45 @@ The uninstall log is copied to `%TEMP%\GigabyteLite-uninstall.log` before local 
 Requirements:
 
 - Windows 10/11;
-- .NET Framework 4.8;
-- the bundled Roslyn compiler in `tools\csc`;
+- Rust stable toolchain with the GNU target environment (`x86_64-pc-windows-gnu`) and a MinGW-w64 `gcc` available in `PATH` (the GNU target's linker and `windres` are used);
+- .NET Framework 4.8 and the bundled Roslyn compiler in `Project\tools\csc` (for the installer/uninstaller wrapper);
 - PowerShell 5.1 or newer.
 
-From the source folder:
+From the `Project` folder:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\build.ps1
+powershell -ExecutionPolicy Bypass -File .\build-v1.ps1
 ```
 
-The build produces:
+`build-v1.ps1` prepends `%USERPROFILE%\.cargo\bin` and, if present, a local `..\OpenCode\temp\winlibs\mingw64\bin` to `PATH`. It runs `cargo build --release --manifest-path .\rust\Cargo.toml`, copies the Rust executable, recompiles the setup wrapper with V1.0 metadata and the Rust executable embedded as payload, and writes:
 
-- `dist\GigabyteLite.exe`
-- `dist\GigabyteLiteSetup.exe`
+- `dist\V1.0\GigabyteLite.exe`
+- `dist\V1.0\GigabyteLiteSetup.exe`
+- `dist\V1.0\SHA256SUMS.txt`
 
-The `setup` folder contains the C# installer/uninstaller sources. The app and setup share `GccManager.cs`, `ModelCatalog.cs`, `Localization.cs` and `Logger.cs`, so the model allowlist and GCC state format stay synchronized.
+Use `-SkipSetup` to rebuild only the application, or `-OutputDir <path>` to write elsewhere. The verified V0.3 BETA files in `dist\` (`GigabyteLite.exe`, `GigabyteLiteSetup.exe`, `SHA256SUMS.txt`) are never modified by this script. The old `build.ps1` still builds the V0.3 .NET application into `dist\`.
+
+Crate tests (no real HID/EC hardware is touched):
+
+```powershell
+cargo test --manifest-path .\rust\Cargo.toml
+```
+
+Source layout highlights:
+
+- `rust\src\main.rs` — entry point, elevation/single-instance checks, `--diagnose`, `--tray`, message window and tray listener startup;
+- `rust\src\runner.rs` — custom `winit` + `softbuffer` window host, event-driven frame policy and hidden-window handling;
+- `rust\src\ui_app.rs`, `ui_dialogs.rs`, `ui_theme.rs`, `ui_widgets.rs` — egui application shell, pages routing, dialogs, theme, fonts, animations and custom widgets;
+- `rust\src\page_*.rs` — Overview, Telemetry, Fans, Power, Battery, Disk, Lighting, Settings;
+- `rust\src\settings.rs` — schema v6 settings, migration and normalization;
+- `rust\src\i18n.rs`, `i18n_data.rs`, `rust\i18n\*.txt` — localization (16 languages, 434 keys);
+- `rust\src\hardware.rs`, `rgb.rs`, `cpu_power.rs`, `cpu_profiles.rs`, `power.rs`, `wmi_gb.rs`, `model.rs` — hardware layer;
+- `rust\src\gcc.rs`, `autostart.rs`, `winmsg.rs`, `tray.rs`, `log.rs` — Windows integration;
+- `rust\src\telemetry.rs`, `diagnostics.rs`, `update.rs`, `disk.rs`, `hardware_test.rs`, `test_snapshot.rs` — Telemetry, diagnostics, updates, Disk and safety tools;
+- `setup\` and `src\GccManager.cs`, `ModelCatalog.cs`, `Localization.cs`, `Logger.cs` — shared C# installer/uninstaller sources;
+- `rust\build.rs` — embeds the icon, manifest and version resource into the Rust executable and generates the embedded CPU-profile table. On the GNU target it also shadows MinGW's default manifest object so the executable gets one manifest.
+
+The application and setup share the GCC state format and the model allowlist, so setup-time GCC cleanup and runtime GCC guarding stay synchronized.
 
 ## 🐞 Bug reports and feedback
 
@@ -210,29 +274,33 @@ Please include:
 
 - laptop model and BIOS version;
 - Windows version;
-- Gigabyte Lite version (V0.3 BETA) and fan-control type (Classic or Independent);
+- Gigabyte Lite version (V1.0) and fan-control type (Classic or Independent);
 - storage configuration (drive model, NVMe/SATA/USB/RAID) if the report concerns the Disk page;
 - steps to reproduce;
-- the relevant log file:
+- a **diagnostics bundle** exported from **Settings → Tools → Export diagnostics bundle** (or `GigabyteLite.exe --diagnose`), saved in `%ProgramData%\GigabyteLite\exports\`;
+- the relevant log files if the bundle cannot be created:
   - `%ProgramData%\GigabyteLite\GigabyteLite.log`
   - `%ProgramData%\GigabyteLite\install.log`
   - `%ProgramData%\GigabyteLite\uninstall.log`
   - `%TEMP%\GigabyteLite-uninstall.log`
 
-## ⚠️ Known limitations in V0.3 BETA
+The diagnostics bundle contains only application logs, settings, GCC state, hardware/disk summaries and telemetry history; it does not collect personal files.
 
-- Only **AORUS 15 9KF** has been physically tested, including classic and independent fan control. Other models may have incomplete fan, lighting or battery support.
-- Disk monitoring was physically tested only on the single NVMe SSD (`GIGABYTE AG4512G-SI B10`) of the AORUS 15 9KF. The multi-drive selector, non-NVMe/ATA-only drives and the SMART-unavailable fallback paths are implemented and reviewed in code but have not been tested on physical hardware.
-- The Disk page's behavior while GCC is active was not visually tested (no active GCC was present); it is intentionally left unblocked because it is read-only. On the tested NVMe drive, `IOCTL_DISK_PERFORMANCE` is unavailable, so live activity relies on WMI `Win32_PerfFormattedData_PerfDisk_PhysicalDisk`; if those counters are unavailable the activity cards show “—”.
-- The volumes card displays up to four mounted volumes per drive; additional volumes are counted in the summary as “+N more”. Some USB, RAID and virtual drives may not report health or SMART data.
-- The GPU temperature fallback uses NVIDIA NVML and therefore covers NVIDIA GPUs. If the EC sensor returns 0 on a non-NVIDIA GPU, the GPU temperature is shown as “—” and the independent GPU fan runs at 100% for safety. The fallback was verified with a forced `getGpuTemp1 = 0` test build on the AORUS 15 9KF; the original post-game scenario has not been replayed with V0.3 in this build session.
-- On models with more than two fans, the Fan3/Fan4 duties in independent mode (the higher of the CPU and GPU duties) have not been verified on hardware. The RPM channel swap is enabled only for the AORUS 15 9KF (`X5LBVF`); the direct mapping assumed for other models is unverified.
-- Independent mode drives the fans through EC fixed-duty commands. A normal exit, Windows shutdown or resume from sleep restores automatic EC control, but if the process is killed forcibly that cleanup is skipped — start Gigabyte Lite again to restore saved control.
-- AORUS 16X projection-light support is implemented using the lightbar HID path and is not yet verified on hardware.
-- PL1/PL2 writes require the GIGABYTE `YccDrvv3` power driver installed by official GCC. Without it, profiles still apply fan mode and Windows power mode, but PL values are not changed.
-- Automatic parsing of the GIGABYTE support page may fail because the site can reject automated requests; the manual ZIP and "Open website" options are the fallback.
-- Continuation of setup after a GCC-triggered reboot has not been verified end-to-end. If Windows restarts during official GCC setup, launch Gigabyte Lite or re-run setup afterwards to finish GCC cleanup; the app also blocks EC writes while GCC is active.
-- The GitHub repository's latest published release is older than V0.3 BETA; V0.3 BETA source and release assets must be published separately. Until then update checks compare against the versions published on GitHub.
+## ⚠️ Known limitations in V1.0
+
+- **Live validation scope.** The V1.0 release executable passed the release build, 50 unit tests, metadata/icon/single-manifest checks, embedded-payload identity, `--diagnose`, a live GUI sweep of all eight pages, live language switching for Russian/Simplified Chinese/Japanese/Korean, toast behavior, minimize-to-tray, second-instance wake, `--tray`, tray Exit and startup/exit EC restore on the AORUS 15 9KF. A full install/uninstall of V1.0 was not run, and the V1.0 executable was not installed over the existing V0.3 BETA. EC/HID write actions beyond the startup fan/charge restore (for example lighting changes, MUX switching, battery-limit changes, preset application, thermal emergency override on real fans, Restore GCC and update download) were not re-exercised live in this V1.0 session. Do not run V1.0 concurrently with V0.3 on the same machine; close the old app (returning fans to EC auto) before testing V1.0.
+- **Hardware coverage:** only **AORUS 15 9KF** has been physically tested (V0.2/V0.3 for hardware control, V1.0 for the GUI and integration checks above). Other models may have incomplete fan, lighting or battery support.
+- **Disk monitoring** was physically tested only on the single NVMe SSD (`GIGABYTE AG4512G-SI B10`) of the AORUS 15 9KF. The multi-drive selector, non-NVMe/ATA-only drives and the SMART-unavailable fallback paths are implemented and reviewed in code but have not been tested on physical hardware. The volumes card displays up to four mounted volumes per drive; additional volumes are counted in the summary. Some USB, RAID and virtual drives may not report health or SMART data. On the tested NVMe drive `IOCTL_DISK_PERFORMANCE` is unavailable, so live activity relies on WMI `Win32_PerfFormattedData_PerfDisk_PhysicalDisk`; if those counters are unavailable the activity cards show “—”.
+- **GPU temperature fallback** uses NVIDIA NVML and therefore covers NVIDIA GPUs. If the EC sensor returns 0 on a non-NVIDIA GPU, the GPU temperature is shown as “—” and the independent GPU fan runs at 100% for safety. The fallback was verified with V0.3 using a forced `getGpuTemp1 = 0` test build; the original stuck-sensor scenario has not been replayed with the V1.0 build, and the V1.0 code path is covered by unit tests.
+- **Extra fans and tachometer mapping:** on models with more than two fans, the Fan3/Fan4 duties in independent mode (the higher of the CPU and GPU duties) have not been verified on hardware. The RPM channel swap is enabled only for the AORUS 15 9KF (`X5LBVF`); the direct mapping assumed for other models is unverified.
+- **Telemetry and alerts:** history is in memory and covers at most one hour (3,600 one-second samples); statistics persist only for the running session and reset on exit. The thermal alert is evaluated only while the app runs with a valid controller snapshot. When the emergency override is triggered, the previous fan mode is restored automatically only if GCC is not active and control is not locked; a failed EC write leaves the fans in whatever state the controller accepted and is reported as a toast/log error.
+- **Independent mode** drives the fans through EC fixed-duty commands. A normal exit, Windows shutdown or resume from sleep restores automatic EC control, but if the process is killed forcibly that cleanup is skipped — start Gigabyte Lite again to restore saved control.
+- **AORUS 16X projection-light support** is implemented using the lightbar HID path and is not yet verified on hardware.
+- **PL1/PL2 writes** require the GIGABYTE `YccDrvv3` power driver installed by official GCC. Without it, profiles still apply fan mode and Windows power mode, but PL values are not changed.
+- **Installer:** automatic parsing of the GIGABYTE support page may fail because the site can reject automated requests; the manual ZIP and "Open website" options are the fallback. Continuation of setup after a GCC-triggered reboot has not been verified end-to-end. If Windows restarts during official GCC setup, launch Gigabyte Lite or re-run setup afterwards to finish GCC cleanup; the app also blocks EC writes while GCC is active. V1.0 setup was verified by compilation, metadata and embedded payload identity, not by a full install/uninstall run.
+- **Localization:** translation files are checked automatically for complete key coverage, placeholders and line breaks; Russian, Simplified Chinese, Japanese and Korean were visually inspected in V1.0. The remaining language layouts were not all individually re-inspected in the V1.0 interface. Right-to-left languages are not supported.
+- **Updates:** the latest release published on GitHub at the time of this build is V0.3 BETA; V1.0 is not published yet. Because V1.0 compares as `1.0.0.0`, update checks do not offer the older V0.3 release; they will offer a future published release once it is newer than V1.0 (or a stable release of the same version if the running build is a beta). Update download/install was not exercised against a V1.0 release because none is published yet.
+- **Rendering:** the software renderer intentionally favors low memory and CPU over high-frame-rate effects. Animations are short and lightweight, screen-update latency is bound by the 1 s live-sampling cadence and the 33 ms input throttle, and very large 4K/high-DPI windows cost more CPU per frame than the 125 % 1500×975 reference window. The GUI remains fully usable; there is no GPU acceleration fallback.
 - The app is not affiliated with GIGABYTE and does not bypass Windows security features.
 
 ## 🛡️ Trademark and affiliation notice
