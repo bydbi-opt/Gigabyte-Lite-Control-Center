@@ -156,7 +156,7 @@ V1.0 includes 16 left-to-right interface languages:
 
 ## 📥 Installation
 
-1. Run `Project\dist\V1.0\GigabyteLiteSetup.exe` as administrator.
+1. Run `GigabyteLiteSetup.exe` as administrator.
 2. The installer checks the laptop model **before** touching WMI, drivers or the network. An unsupported model is blocked and nothing is changed.
 3. The environment check verifies the GIGABYTE WMI classes and locates `acpimof.dll` and `YccDrvv3.dll` without modifying them.
 4. If the required GIGABYTE components are missing, the installer offers:
