@@ -44,9 +44,9 @@ fn main() {
             res.set_icon(icon.to_string_lossy().as_ref());
             res.set_manifest_file(manifest.to_string_lossy().as_ref());
             res.set("ProductName", "Gigabyte Lite");
-            res.set("FileDescription", "Gigabyte Lite V1.0");
-            res.set("ProductVersion", "1.0.0.0");
-            res.set("FileVersion", "1.0.0.0");
+            res.set("FileDescription", "Gigabyte Lite V1.0.1");
+            res.set("ProductVersion", "1.0.1.0");
+            res.set("FileVersion", "1.0.1.0");
             res.set("CompanyName", "GigabyteLite");
             res.set("LegalCopyright", "MIT License");
             res.set("OriginalFilename", "GigabyteLite.exe");

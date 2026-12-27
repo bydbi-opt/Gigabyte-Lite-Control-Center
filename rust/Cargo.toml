@@ -1,8 +1,8 @@
 [package]
 name = "gigabyte-lite"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
-description = "Gigabyte Lite V1.0 - Rust control center for GIGABYTE AORUS/AERO laptops"
+description = "Gigabyte Lite V1.0.1 - Rust control center for GIGABYTE AORUS/AERO laptops"
 license = "MIT"
 build = "build.rs"
 
@@ -11,7 +11,7 @@ name = "GigabyteLite"
 path = "src/main.rs"
 
 [dependencies]
-# V1.0 renders egui on the CPU through softbuffer. This avoids loading the
+# The V1.x line renders egui on the CPU through softbuffer. This avoids loading the
 # OpenGL/D3D driver stack (~60 MB of driver memory on NVIDIA systems) and keeps
 # the idle footprint close to the V0.3 GDI application.
 egui = { version = "0.34.3", default-features = false }
