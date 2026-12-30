@@ -3,6 +3,7 @@
 // hardware tables or are exercised only by tests. Keep them for parity.
 #![allow(dead_code)]
 
+mod automation;
 mod autostart;
 mod cpu_power;
 mod cpu_profiles;
@@ -16,6 +17,7 @@ mod i18n_data;
 mod log;
 mod model;
 mod models_generated;
+mod page_automation;
 mod page_battery;
 mod page_disk;
 mod page_fans;
@@ -93,6 +95,15 @@ fn run_diagnose() {
         settings.thermal_alert_enabled,
         settings.thermal_alert_temp,
         settings.emergency_fan_override,
+    ));
+    app_info.push_str(&format!(
+        "Automation: enabled={} power_switch={} ac_profile={} battery_profile={} app_rules={} schedule_rules={}\r\n",
+        settings.automation_enabled,
+        settings.auto_ac_enabled,
+        settings.auto_ac_profile,
+        settings.auto_battery_profile,
+        settings.app_profile_rules.len(),
+        settings.schedule_rules.len(),
     ));
 
     let hardware_info = format!(

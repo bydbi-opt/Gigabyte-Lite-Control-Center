@@ -174,5 +174,22 @@ impl App {
                 pill(ui, &format!("{}%", self.settings.charge_limit), BLUE, Color32::from_rgb(22, 38, 64));
             }
         });
+        // Active automation rule indicator (V1.1).
+        if let Some(active) = self.automation.active.clone() {
+            let name = self
+                .profiles
+                .iter()
+                .find(|p| p.index == active.profile)
+                .map(|p| self.tr(p.name_key))
+                .unwrap_or("");
+            let text = self
+                .tr("automation_active")
+                .replacen("{}", name, 1)
+                .replacen("{}", &active.source_label, 1);
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                pill(ui, &text, ACCENT_AMBER, ACCENT_SOFT);
+            });
+        }
     }
 }

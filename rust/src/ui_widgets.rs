@@ -56,6 +56,7 @@ pub enum NavIcon {
     Battery,
     Disk,
     Lighting,
+    Automation,
     Settings,
 }
 
@@ -117,6 +118,15 @@ pub fn paint_nav_icon(painter: &egui::Painter, center: Pos2, icon: NavIcon, colo
                     Stroke::new(1.6_f32, color),
                 );
             }
+        }
+        NavIcon::Automation => {
+            // Clock face with two hands: scheduled and automatic switching.
+            painter.circle_stroke(center, 8.0, Stroke::new(1.6_f32, color));
+            painter.line_segment([p(0.0, -4.6), p(0.0, 0.0)], Stroke::new(1.8_f32, color));
+            painter.line_segment([p(0.0, 0.0), p(3.8, 1.9)], Stroke::new(1.8_f32, color));
+            painter.circle_filled(center, 1.6, color);
+            // Small orbiting dot for the "automatic" part.
+            painter.circle_filled(p(6.8, -6.6), 2.1, color);
         }
         NavIcon::Settings => {
             painter.circle_stroke(center, 4.0, Stroke::new(1.6_f32, color));

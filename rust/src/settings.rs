@@ -1,4 +1,5 @@
-//! Persistent settings (schema v6), compatible with V0.3 schema v5 files.
+//! Persistent settings (schema v7), compatible with V0.3 schema v5 and V1.0
+//! schema v6 files.
 
 use serde::{Deserialize, Deserializer, Serialize};
 use std::fs;
@@ -8,9 +9,13 @@ use std::sync::Mutex;
 use crate::i18n;
 use crate::log;
 
-pub const SETTINGS_VERSION: i32 = 6;
-pub const MAX_PAGE: i32 = 7;
+pub const SETTINGS_VERSION: i32 = 7;
+pub const MAX_PAGE: i32 = 8;
 pub const MAX_CURVE_PRESETS: usize = 8;
+pub const MAX_APP_RULES: usize = 16;
+pub const MAX_SCHEDULE_RULES: usize = 8;
+/// Bits 0..6 select Monday..Sunday in `ScheduleRule::days_mask`.
+pub const ALL_DAYS_MASK: i32 = 0x7F;
 
 pub static SAVE_LOCK: Mutex<()> = Mutex::new(());
 
@@ -54,6 +59,42 @@ pub struct CurvePreset {
 impl Default for CurvePreset {
     fn default() -> Self {
         Self { name: String::new(), cpu_temps: Vec::new(), cpu_duties: Vec::new(), gpu_temps: Vec::new(), gpu_duties: Vec::new() }
+    }
+}
+
+/// V1.1: bind a profile to an executable name. Rules are checked in list
+/// order and the first enabled matching rule wins.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "PascalCase")]
+pub struct AppProfileRule {
+    pub enabled: bool,
+    pub exe: String,
+    pub profile: i32,
+}
+
+impl Default for AppProfileRule {
+    fn default() -> Self {
+        Self { enabled: true, exe: String::new(), profile: 3 }
+    }
+}
+
+/// V1.1: apply a profile during selected weekdays and a local time range.
+/// `days_mask` bits 0..6 = Monday..Sunday and refer to the day the range
+/// starts, so an overnight range (start > end) belongs to its start day.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "PascalCase")]
+pub struct ScheduleRule {
+    pub enabled: bool,
+    pub days_mask: i32,
+    pub start_min: i32,
+    pub end_min: i32,
+    pub profile: i32,
+}
+
+impl Default for ScheduleRule {
+    fn default() -> Self {
+        // 23:00-08:00 every day with the Quiet profile.
+        Self { enabled: true, days_mask: ALL_DAYS_MASK, start_min: 23 * 60, end_min: 8 * 60, profile: 1 }
     }
 }
 
@@ -144,6 +185,16 @@ pub struct Settings {
     pub thermal_alert_temp: i32,
     pub emergency_fan_override: bool,
     pub custom_curve_presets: Vec<CurvePreset>,
+
+    // --- V1.1 additions ---
+    /// Master switch for V1.1 automation. All individual rules default to
+    /// off/empty, so existing settings produce no behaviour change.
+    pub automation_enabled: bool,
+    pub auto_ac_enabled: bool,
+    pub auto_ac_profile: i32,
+    pub auto_battery_profile: i32,
+    pub app_profile_rules: Vec<AppProfileRule>,
+    pub schedule_rules: Vec<ScheduleRule>,
 }
 
 impl Default for Settings {
@@ -202,6 +253,12 @@ impl Default for Settings {
             thermal_alert_temp: 90,
             emergency_fan_override: false,
             custom_curve_presets: Vec::new(),
+            automation_enabled: true,
+            auto_ac_enabled: false,
+            auto_ac_profile: 2,
+            auto_battery_profile: 1,
+            app_profile_rules: Vec::new(),
+            schedule_rules: Vec::new(),
         };
         s.normalize();
         s
@@ -319,6 +376,60 @@ impl Settings {
             presets.push(p);
         }
         self.custom_curve_presets = presets;
+
+        // V1.1 automation rules.
+        if !(1..=4).contains(&self.auto_ac_profile) { self.auto_ac_profile = 2; }
+        if !(1..=4).contains(&self.auto_battery_profile) { self.auto_battery_profile = 1; }
+        let mut app_rules = Vec::new();
+        for rule in self.app_profile_rules.drain(..) {
+            if app_rules.len() >= MAX_APP_RULES { break; }
+            let exe = crate::automation::normalize_exe(&rule.exe);
+            if exe.is_empty() { continue; }
+            let profile = if (1..=4).contains(&rule.profile) { rule.profile } else { 3 };
+            app_rules.push(AppProfileRule { enabled: rule.enabled, exe, profile });
+        }
+        self.app_profile_rules = app_rules;
+        let mut schedule_rules = Vec::new();
+        for mut rule in self.schedule_rules.drain(..) {
+            if schedule_rules.len() >= MAX_SCHEDULE_RULES { break; }
+            rule.days_mask &= ALL_DAYS_MASK;
+            rule.start_min = Self::clamp(rule.start_min, 0, 1439);
+            rule.end_min = Self::clamp(rule.end_min, 0, 1439);
+            if !(1..=4).contains(&rule.profile) { rule.profile = 1; }
+            schedule_rules.push(rule);
+        }
+        self.schedule_rules = schedule_rules;
+    }
+
+    /// Apply schema migrations in place, from `from_version` to the current
+    /// schema. Pure data transformation so it can be unit tested directly.
+    pub fn migrate_from(&mut self, from_version: i32) {
+        let mut v = from_version;
+        if v < 2 { self.restore_fan_on_start = true; self.apply_rgb_on_start = true; v = 2; }
+        if v < 3 { self.language_selected = true; self.test_offer_answered = false; self.keyboard_rgb_enabled = true; v = 3; }
+        if v < 4 { self.fan_control_type = 0; v = 4; }
+        if v < 5 {
+            if self.last_page == 4 { self.last_page = 5; } else if self.last_page == 5 { self.last_page = 6; }
+            v = 5;
+        }
+        if v < 6 {
+            // V0.4 inserts the Telemetry page at index 1, so every old
+            // page after Overview shifts by one (Fans 1->2 ... Settings 6->7).
+            if self.last_page >= 1 {
+                self.last_page += 1;
+            }
+            v = 6;
+        }
+        if v < 7 {
+            // V1.1 inserts the Automation page at index 7, before Settings
+            // (Settings 7->8). Earlier pages keep their indices.
+            if self.last_page >= 7 {
+                self.last_page += 1;
+            }
+            v = 7;
+        }
+        let _ = v;
+        self.settings_version = SETTINGS_VERSION;
     }
 
     fn norm_state(v: i32) -> i32 { if v == 1 || v == 2 { v } else { 0 } }
@@ -346,22 +457,8 @@ impl Settings {
                 Err(e) => { last_err = Some(format!("{}: {e}", candidate.display())); continue; }
             };
             let migrated = candidate != &path || s.settings_version < SETTINGS_VERSION;
-            let mut v = s.settings_version;
-            if v < 2 { s.restore_fan_on_start = true; s.apply_rgb_on_start = true; v = 2; }
-            if v < 3 { s.language_selected = true; s.test_offer_answered = false; s.keyboard_rgb_enabled = true; v = 3; }
-            if v < 4 { s.fan_control_type = 0; v = 4; }
-            if v < 5 {
-                if s.last_page == 4 { s.last_page = 5; } else if s.last_page == 5 { s.last_page = 6; }
-                v = 5;
-            }
-            if v < 6 {
-                // V0.4 inserts the Telemetry page at index 1, so every old
-                // page after Overview shifts by one (Fans 1->2 ... Settings 6->7).
-                if s.last_page >= 1 {
-                    s.last_page += 1;
-                }
-            }
-            s.settings_version = SETTINGS_VERSION;
+            let from_version = s.settings_version;
+            s.migrate_from(from_version);
             s.normalize();
             if migrated {
                 log::write(&format!("Settings loaded from {} (migrated to v{SETTINGS_VERSION})", candidate.display()));
@@ -459,16 +556,24 @@ mod tests {
         assert_eq!(s.pl2_target, 122);
         assert_eq!(s.last_update_check_utc, "/Date(1798292493820)/");
         assert_eq!(s.last_page, 1);
-        // V0.4 defaults arrive through serde.
+        // V0.4/automation defaults arrive through serde.
         assert!(!s.thermal_alert_enabled);
         assert_eq!(s.thermal_alert_temp, 90);
         assert!(!s.emergency_fan_override);
-        // v5 -> v6 page remap: Fans 1 -> 2.
-        if s.settings_version < SETTINGS_VERSION && s.last_page >= 1 { s.last_page += 1; }
-        s.settings_version = SETTINGS_VERSION;
+        assert!(s.automation_enabled);
+        assert!(!s.auto_ac_enabled);
+        assert_eq!(s.auto_ac_profile, 2);
+        assert_eq!(s.auto_battery_profile, 1);
+        assert!(s.app_profile_rules.is_empty());
+        assert!(s.schedule_rules.is_empty());
+        // v5 -> v6 page remap: Fans 1 -> 2. v6 -> v7 only shifts Settings.
+        let from = s.settings_version;
+        assert_eq!(from, 5);
+        s.migrate_from(from);
         s.normalize();
         assert_eq!(s.last_page, 2);
-        assert_eq!(s.settings_version, 6);
+        assert_eq!(s.settings_version, SETTINGS_VERSION);
+        assert_eq!(s.settings_version, 7);
     }
 
     #[test]
@@ -481,6 +586,8 @@ mod tests {
             "RgbEffect", "ZoneLeftR", "LightBarCustomB", "KeyboardRgbEnabled", "ActiveProfile",
             "Pl1Target", "Pl2Target", "MinimizeToTray", "LastPage", "ThermalAlertEnabled",
             "ThermalAlertTemp", "EmergencyFanOverride", "CustomCurvePresets",
+            "AutomationEnabled", "AutoAcEnabled", "AutoAcProfile", "AutoBatteryProfile",
+            "AppProfileRules", "ScheduleRules",
         ] {
             assert!(v.get(key).is_some(), "missing PascalCase key {key}");
         }
@@ -514,24 +621,129 @@ mod tests {
     #[test]
     fn legacy_migration_chain() {
         // A v1 file with LastPage 5 (old Settings page in v1..v2 layout)
-        // gets shifted by v<5 (5->6) and then by v<6 (6->7).
+        // gets shifted by v<5 (5->6), v<6 (6->7) and v<7 (7->8).
         let mut s = Settings::default();
         s.settings_version = 1;
         s.last_page = 5;
         s.language_selected = false;
         s.restore_fan_on_start = false;
         s.keyboard_rgb_enabled = false;
-        let mut v = s.settings_version;
-        if v < 2 { s.restore_fan_on_start = true; s.apply_rgb_on_start = true; v = 2; }
-        if v < 3 { s.language_selected = true; s.keyboard_rgb_enabled = true; v = 3; }
-        if v < 4 { s.fan_control_type = 0; v = 4; }
-        if v < 5 { if s.last_page == 4 { s.last_page = 5; } else if s.last_page == 5 { s.last_page = 6; } v = 5; }
-        if v < 6 { if s.last_page >= 1 { s.last_page += 1; } v = 6; }
-        assert_eq!(v, 6);
+        s.migrate_from(1);
+        assert_eq!(s.settings_version, SETTINGS_VERSION);
         assert!(s.restore_fan_on_start);
         assert!(s.language_selected);
         assert!(s.keyboard_rgb_enabled);
-        assert_eq!(s.last_page, 7);
+        assert_eq!(s.last_page, 8);
+        // Out-of-chain versions are simply clamped to the last page.
+        s.last_page = 50;
+        s.normalize();
+        assert_eq!(s.last_page, MAX_PAGE);
+    }
+
+    #[test]
+    fn v6_settings_shift_only_the_old_settings_page() {
+        // V1.0.1 saved schema v6. The old Settings page (7) becomes index 8.
+        let mut s = Settings::default();
+        s.settings_version = 6;
+        s.last_page = 7;
+        s.migrate_from(6);
+        s.normalize();
+        assert_eq!(s.settings_version, 7);
+        assert_eq!(s.last_page, 8);
+        assert!(s.app_profile_rules.is_empty());
+        assert!(!s.auto_ac_enabled);
+
+        // Earlier pages, including Lighting (6), keep their indices.
+        for page in 0..=6 {
+            let mut s = Settings::default();
+            s.settings_version = 6;
+            s.last_page = page;
+            s.migrate_from(6);
+            s.normalize();
+            assert_eq!(s.last_page, page);
+        }
+        // A v5 file on the old Settings page moves 6->7 (Telemetry) then 7->8.
+        let mut s = Settings::default();
+        s.settings_version = 5;
+        s.last_page = 6;
+        s.migrate_from(5);
+        s.normalize();
+        assert_eq!(s.last_page, 8);
+    }
+
+    #[test]
+    fn automation_rules_are_normalized_and_capped() {
+        let mut s = Settings::default();
+        s.auto_ac_profile = 0;
+        s.auto_battery_profile = 9;
+        s.app_profile_rules.push(AppProfileRule {
+            enabled: true,
+            exe: "  \"C:\\Games\\Foo Bar\\Game.exe\"  ".into(),
+            profile: 7,
+        });
+        s.app_profile_rules.push(AppProfileRule { enabled: true, exe: "   ".into(), profile: 3 });
+        s.app_profile_rules.push(AppProfileRule { enabled: false, exe: "notes".into(), profile: 2 });
+        for i in 0..(MAX_APP_RULES + 3) {
+            s.app_profile_rules.push(AppProfileRule { enabled: true, exe: format!("extra{i}.exe"), profile: 3 });
+        }
+        s.normalize();
+        assert_eq!(s.auto_ac_profile, 2);
+        assert_eq!(s.auto_battery_profile, 1);
+        assert_eq!(s.app_profile_rules.len(), MAX_APP_RULES);
+        assert_eq!(s.app_profile_rules[0].exe, "Game.exe");
+        assert_eq!(s.app_profile_rules[0].profile, 3);
+        // The empty-name rule was dropped, so the disabled rule moved up.
+        assert!(!s.app_profile_rules[1].enabled);
+        assert_eq!(s.app_profile_rules[1].exe, "notes.exe");
+        assert_eq!(s.app_profile_rules[1].profile, 2);
+
+        s.schedule_rules.push(ScheduleRule {
+            enabled: true,
+            days_mask: 0x1FF,
+            start_min: -20,
+            end_min: 2000,
+            profile: 0,
+        });
+        s.schedule_rules.push(ScheduleRule::default());
+        for _ in 0..(MAX_SCHEDULE_RULES + 2) {
+            s.schedule_rules.push(ScheduleRule::default());
+        }
+        s.normalize();
+        assert_eq!(s.schedule_rules.len(), MAX_SCHEDULE_RULES);
+        assert_eq!(s.schedule_rules[0].days_mask, ALL_DAYS_MASK);
+        assert_eq!(s.schedule_rules[0].start_min, 0);
+        assert_eq!(s.schedule_rules[0].end_min, 1439);
+        assert_eq!(s.schedule_rules[0].profile, 1);
+        assert_eq!(s.schedule_rules[1].days_mask, ALL_DAYS_MASK);
+        assert_eq!(s.schedule_rules[1].start_min, 23 * 60);
+        assert_eq!(s.schedule_rules[1].end_min, 8 * 60);
+        assert_eq!(s.schedule_rules[1].profile, 1);
+    }
+
+    #[test]
+    fn automation_rule_serde_fills_missing_fields_from_defaults() {
+        let app: AppProfileRule = serde_json::from_str(r#"{"Exe":"game.exe"}"#).unwrap();
+        assert!(app.enabled);
+        assert_eq!(app.exe, "game.exe");
+        assert_eq!(app.profile, 3);
+        let sched: ScheduleRule = serde_json::from_str(r#"{"StartMin":540,"EndMin":1020}"#).unwrap();
+        assert!(sched.enabled);
+        assert_eq!(sched.days_mask, ALL_DAYS_MASK);
+        assert_eq!(sched.start_min, 540);
+        assert_eq!(sched.end_min, 1020);
+        assert_eq!(sched.profile, 1);
+
+        let mut s = Settings::default();
+        s.app_profile_rules.push(AppProfileRule::default());
+        s.schedule_rules.push(ScheduleRule::default());
+        let v = serde_json::to_value(&s).unwrap();
+        assert_eq!(v["AppProfileRules"][0]["Profile"], 3);
+        assert_eq!(v["ScheduleRules"][0]["DaysMask"], 0x7F);
+        assert_eq!(v["ScheduleRules"][0]["StartMin"], 23 * 60);
+        assert_eq!(v["ScheduleRules"][0]["EndMin"], 8 * 60);
+        let back: Settings = serde_json::from_value(v).unwrap();
+        assert_eq!(back.settings_version, SETTINGS_VERSION);
+        assert_eq!(back.schedule_rules.len(), 1);
     }
 
     #[test]

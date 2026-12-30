@@ -1,5 +1,5 @@
-//! Main V1.0.1 application: state, startup phases, polling, tray/hotkeys,
-//! update flow and the overall window layout.
+//! Main V1.1 application: state, startup phases, polling, automation,
+//! tray/hotkeys, update flow and the overall window layout.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 use egui::{self, Align, Align2, Color32, CornerRadius, FontFamily, FontId, Layout, Margin, Pos2, Rect, RichText, Sense, Stroke, StrokeKind, Vec2};
 use tray_icon::TrayIcon;
 
+use crate::automation::{self, ActiveAutomation, AutomationRuntime, CustomSnapshot, RestoreTarget, RuleSource};
 use crate::cpu_power;
 use crate::cpu_profiles::{self, CpuLimit, CpuProfileSet, ProfileDefinition};
 use crate::diagnostics::{self, DiagInput};
@@ -30,7 +31,7 @@ use crate::ui_widgets::*;
 use crate::update::{self, UpdateCheckResult, UpdateInfo};
 use crate::winmsg::{self, WinEvent};
 
-pub const NAV_KEYS: [&str; 8] = [
+pub const NAV_KEYS: [&str; 9] = [
     "nav_overview",
     "nav_telemetry",
     "nav_fans",
@@ -38,6 +39,7 @@ pub const NAV_KEYS: [&str; 8] = [
     "nav_battery",
     "nav_disk",
     "nav_lighting",
+    "nav_automation",
     "nav_settings",
 ];
 
@@ -223,6 +225,7 @@ pub struct App {
     pub autostart_enabled: bool,
     pub restore_busy: Arc<AtomicBool>,
     pub test_paused_hw: bool,
+    pub automation: AutomationRuntime,
 }
 
 impl App {
@@ -262,7 +265,7 @@ impl App {
             Phase::Ready
         };
 
-        let page = settings.last_page.clamp(0, 7) as usize;
+        let page = settings.last_page.clamp(0, 8) as usize;
         let mut app = Self {
             fans_ui: FansUi::from_settings(&settings),
             lang,
@@ -315,6 +318,7 @@ impl App {
             autostart_enabled: crate::autostart::is_enabled(),
             restore_busy: Arc::new(AtomicBool::new(false)),
             test_paused_hw: false,
+            automation: AutomationRuntime::default(),
             settings,
         };
 
@@ -348,7 +352,7 @@ impl App {
     }
 
     pub fn page_title_key(&self) -> &'static str {
-        NAV_KEYS[self.page.min(7)]
+        NAV_KEYS[self.page.min(NAV_KEYS.len() - 1)]
     }
 
     pub fn page_subtitle(&self) -> String {
@@ -370,6 +374,7 @@ impl App {
                     self.tr("lighting_subtitle_kb").to_string()
                 }
             }
+            7 => self.tr("automation_subtitle").to_string(),
             _ => self.tr("settings_subtitle").to_string(),
         }
     }
@@ -547,18 +552,17 @@ impl App {
     // Hardware actions
     // -----------------------------------------------------------------------
 
-    pub fn apply_profile(&mut self, index: i32) {
-        if !self.settings.passed(Feature::Fans) {
-            return;
-        }
-        if self.control_blocked() {
-            self.toast(self.tr("gcc_banner"), ToastKind::Warn);
-            return;
-        }
-        let Some(hw) = self.hardware.clone() else { return };
-        let Some(profile) = self.profiles.iter().find(|p| p.index == index).cloned() else { return };
+    /// Apply a ready-made profile to hardware and settings without toasts or
+    /// UI gating. Returns the PL1/PL2 warning (if any); `Err` means the
+    /// profile could not be applied at all.
+    fn apply_profile_core(&mut self, index: i32) -> Result<Option<String>, String> {
+        let Some(profile) = self.profiles.iter().find(|p| p.index == index).cloned() else {
+            return Err(format!("unknown profile {index}"));
+        };
+        let Some(hw) = self.hardware.clone() else {
+            return Err("hardware is not available".to_string());
+        };
         let independent = self.settings.fan_control_type == 1;
-        let mut pl_err: Option<String> = None;
         if independent {
             if let Err(e) = hw.start_independent_fans(
                 &self.settings.independent_cpu_temps,
@@ -577,9 +581,7 @@ impl App {
             log::error("Profile fan preset", e);
         }
         power::set(profile.power_mode);
-        if let Err(e) = cpu_power::try_apply(&profile.limit) {
-            pl_err = Some(e);
-        }
+        let pl_err = cpu_power::try_apply(&profile.limit).err();
         self.settings.active_profile = profile.index;
         if !independent {
             self.settings.fan_mode = profile.fan_preset;
@@ -591,6 +593,31 @@ impl App {
         if self.telemetry.alert.override_active {
             self.override_saved = Some(self.capture_override_state());
         }
+        Ok(pl_err)
+    }
+
+    pub fn apply_profile(&mut self, index: i32) {
+        if !self.settings.passed(Feature::Fans) {
+            return;
+        }
+        if self.control_blocked() {
+            self.toast(self.tr("gcc_banner"), ToastKind::Warn);
+            return;
+        }
+        if self.hardware.is_none() {
+            return;
+        }
+        let Some(profile) = self.profiles.iter().find(|p| p.index == index).cloned() else { return };
+        let pl_err = match self.apply_profile_core(index) {
+            Ok(err) => err,
+            Err(e) => {
+                log::error("Profile apply", &e);
+                return;
+            }
+        };
+        // A manual click while automation is active becomes the new state to
+        // restore when the active rule ends.
+        self.automation.note_manual_change(&self.settings);
         let name = self.tr(profile.name_key).to_string();
         self.toast(self.trf("toast_profile_applied", &name), ToastKind::Success);
         if let Some(e) = pl_err {
@@ -606,6 +633,7 @@ impl App {
         if power::set(mode) {
             self.settings.power_mode = mode;
             self.settings.save();
+            self.automation.note_manual_change(&self.settings);
             let name = self.tr(power::name_key(mode)).to_string();
             self.toast(self.trf("toast_power_set", &name), ToastKind::Success);
         } else {
@@ -625,6 +653,7 @@ impl App {
                 self.settings.pl1_target = pl1;
                 self.settings.pl2_target = pl2;
                 self.settings.save();
+                self.automation.note_manual_change(&self.settings);
                 let msg = self
                     .tr("toast_pl_applied")
                     .replacen("{}", &pl1.to_string(), 1)
@@ -676,6 +705,7 @@ impl App {
                 Ok(()) => {
                     self.settings.fan_control_type = 1;
                     self.settings.save();
+                    self.automation.note_manual_change(&self.settings);
                     self.toast(self.tr("toast_ind_applied"), ToastKind::Success);
                 }
                 Err(e) => self.toast(self.trf("fan_apply_failed", &e), ToastKind::Error),
@@ -698,6 +728,7 @@ impl App {
                         }
                     }
                     self.settings.save();
+                    self.automation.note_manual_change(&self.settings);
                     self.toast(self.tr("toast_fan_classic"), ToastKind::Success);
                 }
                 Err(e) => self.toast(self.trf("fan_apply_failed", &e), ToastKind::Error),
@@ -735,6 +766,7 @@ impl App {
                 self.settings.save();
                 self.fans_ui.curve_temps = self.settings.curve_temps.clone();
                 self.fans_ui.curve_duties = self.settings.curve_duties.clone();
+                self.automation.note_manual_change(&self.settings);
                 if self.telemetry.alert.override_active {
                     self.override_saved = Some(self.capture_override_state());
                 }
@@ -781,6 +813,7 @@ impl App {
                 self.fans_ui.ind_cpu_duties = self.settings.independent_cpu_duties.clone();
                 self.fans_ui.ind_gpu_temps = self.settings.independent_gpu_temps.clone();
                 self.fans_ui.ind_gpu_duties = self.settings.independent_gpu_duties.clone();
+                self.automation.note_manual_change(&self.settings);
                 if self.telemetry.alert.override_active {
                     self.override_saved = Some(self.capture_override_state());
                 }
@@ -796,7 +829,253 @@ impl App {
         }
         self.settings.fan_control_type = 0;
         self.settings.save();
+        self.automation.note_manual_change(&self.settings);
         self.toast(self.tr("toast_ind_stopped"), ToastKind::Info);
+    }
+
+    // -----------------------------------------------------------------------
+    // Automation (V1.1)
+    // -----------------------------------------------------------------------
+
+    /// Keep the Fans page curve editors in sync with settings after automation
+    /// changed the active profile/fan state.
+    fn sync_fans_ui_curves(&mut self) {
+        self.fans_ui.curve_temps = self.settings.curve_temps.clone();
+        self.fans_ui.curve_duties = self.settings.curve_duties.clone();
+        self.fans_ui.ind_cpu_temps = self.settings.independent_cpu_temps.clone();
+        self.fans_ui.ind_cpu_duties = self.settings.independent_cpu_duties.clone();
+        self.fans_ui.ind_gpu_temps = self.settings.independent_gpu_temps.clone();
+        self.fans_ui.ind_gpu_duties = self.settings.independent_gpu_duties.clone();
+        if self.settings.fan_control_type == 0 {
+            self.fans_ui.classic_curve_tab = self.settings.fan_mode == FanPreset::Curve as i32;
+        }
+    }
+
+    /// Put a previously captured custom (non-profile) fan/power/limit state
+    /// back onto the hardware. Returns the PL1/PL2 warning, if any; `Err`
+    /// means the fan state could not be restored.
+    fn apply_snapshot_core(&mut self, snap: &CustomSnapshot) -> Result<Option<String>, String> {
+        let Some(hw) = self.hardware.clone() else {
+            return Err("hardware is not available".to_string());
+        };
+        if snap.fan_control_type == 1 {
+            hw.start_independent_fans(
+                &snap.independent_cpu_temps,
+                &snap.independent_cpu_duties,
+                &snap.independent_gpu_temps,
+                &snap.independent_gpu_duties,
+            )
+            .map_err(|e| {
+                log::error("Automation restore independent fans", &e);
+                e
+            })?;
+        } else {
+            let preset = FanPreset::from_i32(Settings::clamp(snap.fan_mode, 0, 5));
+            hw.apply_fan_preset(
+                preset,
+                Settings::clamp(snap.fan_fixed_percent, 25, 100),
+                Some(&snap.curve_temps),
+                Some(&snap.curve_duties),
+            )
+            .map_err(|e| {
+                log::error("Automation restore fan preset", &e);
+                e
+            })?;
+        }
+        if !power::set(snap.power_mode) {
+            log::write(&format!(
+                "Automation restore: power mode {} could not be confirmed",
+                snap.power_mode
+            ));
+        }
+        let pl1 = Settings::clamp(snap.pl1_target, 5, 250);
+        let pl2 = Settings::clamp(snap.pl2_target, pl1, 300);
+        let pl_err = cpu_power::try_apply(&CpuLimit::new(pl1, pl2, 56)).err();
+
+        self.settings.fan_control_type = if snap.fan_control_type == 1 { 1 } else { 0 };
+        self.settings.fan_mode = if snap.fan_control_type == 1 {
+            snap.fan_mode
+        } else {
+            FanPreset::from_i32(Settings::clamp(snap.fan_mode, 0, 5)) as i32
+        };
+        self.settings.fan_fixed_percent = Settings::clamp(snap.fan_fixed_percent, 25, 100);
+        self.settings.curve_temps = snap.curve_temps.clone();
+        self.settings.curve_duties = snap.curve_duties.clone();
+        self.settings.independent_cpu_temps = snap.independent_cpu_temps.clone();
+        self.settings.independent_cpu_duties = snap.independent_cpu_duties.clone();
+        self.settings.independent_gpu_temps = snap.independent_gpu_temps.clone();
+        self.settings.independent_gpu_duties = snap.independent_gpu_duties.clone();
+        self.settings.power_mode = snap.power_mode;
+        self.settings.pl1_target = pl1;
+        self.settings.pl2_target = pl2;
+        self.settings.active_profile = 0;
+        self.settings.save();
+        self.sync_fans_ui_curves();
+        Ok(pl_err)
+    }
+
+    /// Restore the state captured before automation took over.
+    fn restore_automation_baseline(&mut self, target: RestoreTarget) -> Result<Option<String>, String> {
+        if (1..=4).contains(&target.active_profile)
+            && self.profiles.iter().any(|p| p.index == target.active_profile)
+        {
+            self.apply_profile_core(target.active_profile)
+        } else {
+            self.apply_snapshot_core(&target.snapshot)
+        }
+    }
+
+    fn automation_source_label(&self, source: &RuleSource) -> String {
+        match source {
+            RuleSource::App(i) => {
+                let exe = self
+                    .settings
+                    .app_profile_rules
+                    .get(*i)
+                    .map(|r| r.exe.clone())
+                    .unwrap_or_default();
+                self.trf("automation_source_app", &exe)
+            }
+            RuleSource::Schedule(i) => {
+                let (start, end) = match self.settings.schedule_rules.get(*i) {
+                    Some(r) => (automation::format_minutes(r.start_min), automation::format_minutes(r.end_min)),
+                    None => ("--:--".to_string(), "--:--".to_string()),
+                };
+                self.tr("automation_source_schedule")
+                    .replacen("{}", &start, 1)
+                    .replacen("{}", &end, 1)
+            }
+            RuleSource::Power => self.tr("automation_source_power").to_string(),
+        }
+    }
+
+    fn automation_profile_name(&self, profile: i32) -> String {
+        self.profiles
+            .iter()
+            .find(|p| p.index == profile)
+            .map(|p| self.tr(p.name_key).to_string())
+            .unwrap_or_default()
+    }
+
+    /// One automation evaluation pass. Called once per second from the live
+    /// poll while the app is Ready. Rules are evaluated in the fixed priority
+    /// order app > schedule > power source; a manual click while a rule is
+    /// active is never overridden until the active rule changes.
+    fn automation_tick(&mut self) {
+        let now = hardware::now_ms();
+        let needs_poll = AutomationRuntime::needs_process_poll(&self.settings);
+        if needs_poll {
+            if !self.automation.processes_loaded
+                || now.saturating_sub(self.automation.processes_at_ms) >= automation::APP_POLL_MS
+            {
+                self.automation.refresh_processes(now);
+            }
+        } else if self.automation.processes_loaded {
+            self.automation.drop_process_cache();
+        }
+
+        // Never touch hardware while control is blocked, a restore is running
+        // or the thermal-alert override holds the fans.
+        if self.phase != Phase::Ready
+            || self.control_blocked()
+            || !self.settings.passed(Feature::Fans)
+            || self.restore_busy.load(Ordering::SeqCst)
+            || self.telemetry.alert.override_active
+        {
+            return;
+        }
+        let Some(hw) = self.hardware.clone() else { return };
+        let snap = hw.last();
+        if !snap.hardware_ok {
+            return;
+        }
+        let (weekday, minutes) = automation::local_weekday_minutes();
+        let running: &[String] = if needs_poll && self.automation.processes_loaded {
+            &self.automation.process_names_lower
+        } else {
+            &[]
+        };
+        let desired = automation::evaluate(&self.settings, weekday, minutes, Some(snap.ac_online), running);
+        let active = self.automation.active.clone();
+
+        match (desired, active) {
+            (None, None) => {}
+            (Some(rule), Some(cur)) if cur.source == rule.source && cur.profile == rule.profile => {}
+            (Some(rule), active) => {
+                // Keep the original baseline when switching between rules;
+                // capture a new one only when automation was idle.
+                let prev_restore = self.automation.restore.clone();
+                if active.is_none() {
+                    self.automation.restore = Some(RestoreTarget::capture(&self.settings));
+                }
+                let label = self.automation_source_label(&rule.source);
+                match self.apply_profile_core(rule.profile) {
+                    Ok(pl_err) => {
+                        self.sync_fans_ui_curves();
+                        let name = self.automation_profile_name(rule.profile);
+                        log::write(&format!(
+                            "Automation applied profile {} ({})",
+                            rule.profile, label
+                        ));
+                        self.automation.active = Some(ActiveAutomation {
+                            source: rule.source,
+                            source_label: label.clone(),
+                            profile: rule.profile,
+                            since_ms: now,
+                        });
+                        let msg = self
+                            .tr("toast_automation_applied")
+                            .replacen("{}", &name, 1)
+                            .replacen("{}", &label, 1);
+                        self.toast(msg, ToastKind::Success);
+                        if let Some(e) = pl_err {
+                            self.toast(self.trf("toast_profile_pl_failed", &e), ToastKind::Warn);
+                        }
+                    }
+                    Err(e) => {
+                        if active.is_none() {
+                            self.automation.restore = prev_restore;
+                        }
+                        log::error("Automation apply profile", &e);
+                    }
+                }
+            }
+            (None, Some(cur)) => {
+                let target = self.automation.restore.take();
+                self.automation.active = None;
+                match target {
+                    Some(target) => match self.restore_automation_baseline(target) {
+                        Ok(pl_err) => {
+                            self.sync_fans_ui_curves();
+                            log::write(&format!(
+                                "Automation ended, previous settings restored ({})",
+                                cur.source_label
+                            ));
+                            self.toast(
+                                self.trf("toast_automation_restored", &cur.source_label),
+                                ToastKind::Info,
+                            );
+                            if let Some(e) = pl_err {
+                                self.toast(self.trf("toast_profile_pl_failed", &e), ToastKind::Warn);
+                            }
+                        }
+                        Err(e) => {
+                            log::error("Automation restore", &e);
+                            self.toast(
+                                self.trf("toast_automation_restore_failed", &e),
+                                ToastKind::Error,
+                            );
+                        }
+                    },
+                    None => {
+                        self.toast(
+                            self.trf("toast_automation_restored", &cur.source_label),
+                            ToastKind::Info,
+                        );
+                    }
+                }
+            }
+        }
     }
 
     // -----------------------------------------------------------------------
@@ -1190,6 +1469,24 @@ impl App {
             self.settings.thermal_alert_temp,
             self.settings.emergency_fan_override,
         ));
+        let automation_active = match &self.automation.active {
+            Some(a) => match a.source {
+                RuleSource::App(i) => format!("app[{i}] profile={}", a.profile),
+                RuleSource::Schedule(i) => format!("schedule[{i}] profile={}", a.profile),
+                RuleSource::Power => format!("power profile={}", a.profile),
+            },
+            None => "none".to_string(),
+        };
+        app_info.push_str(&format!(
+            "Automation: enabled={} power_switch={} ac_profile={} battery_profile={} app_rules={} schedule_rules={} active={}\r\n",
+            self.settings.automation_enabled,
+            self.settings.auto_ac_enabled,
+            self.settings.auto_ac_profile,
+            self.settings.auto_battery_profile,
+            self.settings.app_profile_rules.len(),
+            self.settings.schedule_rules.len(),
+            automation_active,
+        ));
         let hardware_info = format!(
             "hardware_ok={}\r\ncpu_temp={}\r\ngpu_temp={}\r\ncpu_duty={}\r\ngpu_duty={}\r\nfan1_rpm={}\r\nfan2_rpm={}\r\nfan3_rpm={}\r\nfan4_rpm={}\r\ncpu_fan_rpm={}\r\ngpu_fan_rpm={}\r\ncharge_limit={}\r\ncharge_stop={}\r\nmux={}\r\nbattery_percent={}\r\nbattery_health={}\r\nbattery_cycles={}\r\nac_online={}\r\n",
             snap.hardware_ok,
@@ -1279,6 +1576,7 @@ impl App {
         }
         self.settings = fresh;
         self.settings.save();
+        self.automation.reset();
         self.fans_ui = FansUi::from_settings(&self.settings);
         self.override_saved = None;
         winmsg::enable_hotkeys(self.settings.hotkeys_enabled && !self.gcc_blocked);
@@ -1506,6 +1804,7 @@ impl App {
                     }
                 }
             }
+            self.automation_tick();
         }
         // Tray tooltip refresh (every 2 seconds).
         if now.saturating_sub(self.last_tray_ms) >= 2000 {
@@ -1582,6 +1881,7 @@ impl App {
                     NavIcon::Battery,
                     NavIcon::Disk,
                     NavIcon::Lighting,
+                    NavIcon::Automation,
                     NavIcon::Settings,
                 ];
                 let mut nav_ui = ui.new_child(
@@ -1855,6 +2155,7 @@ impl App {
                         4 => self.page_battery(ui),
                         5 => self.page_disk(ui),
                         6 => self.page_lighting(ui),
+                        7 => self.page_automation(ui),
                         _ => self.page_settings(ui),
                     }
                     ui.add_space(24.0);

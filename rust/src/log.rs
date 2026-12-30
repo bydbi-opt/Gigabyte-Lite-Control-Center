@@ -6,9 +6,9 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 pub const APP_NAME: &str = "Gigabyte Lite";
-pub const VERSION: &str = "V1.0.1";
-pub const VERSION_NUM: &str = "1.0.1.0";
-pub const AUMID: &str = "GigabyteLite.V1.0.1";
+pub const VERSION: &str = "V1.1";
+pub const VERSION_NUM: &str = "1.1.0.0";
+pub const AUMID: &str = "GigabyteLite.V1.1";
 pub const TASK_NAME: &str = "GigabyteLite";
 
 static LOG_LOCK: Mutex<()> = Mutex::new(());
