@@ -1,4 +1,4 @@
-# Gigabyte Lite V1.0 - English (base language)
+# Gigabyte Lite V1.1 - English (base language)
 # Format: key=value. Use \n for a line break. Lines starting with # are comments.
 
 
@@ -469,3 +469,52 @@ toast_power_failed=Le mode d'alimentation n'a pas été modifié
 language_name_zh_cn=Chinois (simplifié)
 language_name_ja=Japonais
 language_name_ko=Coréen
+
+# Automation (V1.1)
+nav_automation=Automatisation
+automation_subtitle=Profils automatiques selon la source d'alimentation, les applications et les planifications
+automation_master=Activer l'automatisation
+automation_master_desc=Change automatiquement de profil selon la source d'alimentation, les applications sélectionnées et les planifications. Les clics manuels restent possibles ; l'automatisation ne réapplique un profil que lorsqu'une règle commence ou se termine.
+automation_active=Automatisation active : {} · {}
+automation_active_none=Aucune règle d'automatisation n'est active. Vos paramètres manuels sont appliqués.
+automation_source_power=source d'alimentation
+automation_source_app=application : {}
+automation_source_schedule=planification {}–{}
+automation_power_title=Changement selon la source d'alimentation
+automation_power_enable=Changer de profil selon la source d'alimentation
+automation_power_desc=Applique le profil pour secteur ou batterie lorsque l'ordinateur portable est branché ou débranché.
+automation_power_ac=Sur secteur
+automation_power_battery=Sur batterie
+automation_power_current=Source d'alimentation : {}
+automation_source_ac=Secteur
+automation_source_battery=Batterie
+automation_profile=Profil
+automation_apps_title=Profils par application
+automation_apps_hint=Lorsqu'un exécutable de la liste démarre, son profil est appliqué. À sa fermeture, le profil précédent est restauré si aucune autre règle n'est active. Les règles sont vérifiées toutes les 2 secondes ; la première règle correspondante l'emporte.
+automation_apps_exe=Nom de l'exécutable
+automation_apps_exe_hint=Par exemple, Cyberpunk2077.exe. Les chemins complets sont réduits au nom du fichier.
+automation_apps_add=Ajouter une application
+automation_apps_running=Processus en cours…
+automation_apps_empty=Aucune règle d'application pour l'instant. Ajoutez le nom de l'exécutable d'un jeu ou d'une application pour appliquer un profil à son démarrage.
+automation_apps_limit=Jusqu'à 16 règles d'application. La première règle correspondante l'emporte ; utilisez les flèches pour modifier l'ordre.
+automation_apps_invalid=Saisissez un nom d'exécutable, par exemple game.exe
+automation_apps_duplicate=Cette application possède déjà une règle
+automation_move_up=Monter
+automation_move_down=Descendre
+automation_delete=Retirer
+automation_schedules_title=Planifications
+automation_schedules_hint=Applique le profil sélectionné pendant les jours et heures choisis. Les plages qui franchissent minuit sont prises en charge ; le jour correspond au jour de début de la planification.
+automation_schedules_add=Ajouter une planification
+automation_schedules_empty=Aucune planification pour l'instant. Par exemple, 23:00–08:00 tous les jours avec le profil Silencieux pour la nuit.
+automation_schedules_limit=Jusqu'à 8 planifications.
+automation_priority_hint=En cas de chevauchement des règles : règle d'application → planification → source d'alimentation.
+day_mon=Lun
+day_tue=Mar
+day_wed=Mer
+day_thu=Jeu
+day_fri=Ven
+day_sat=Sam
+day_sun=Dim
+toast_automation_applied=Automatisation : profil {} ({})
+toast_automation_restored=Automatisation terminée : paramètres précédents restaurés ({})
+toast_automation_restore_failed=Automatisation terminée, mais les paramètres précédents n'ont pas pu être restaurés : {}

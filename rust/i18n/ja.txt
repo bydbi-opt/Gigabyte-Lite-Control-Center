@@ -1,4 +1,4 @@
-# Gigabyte Lite V1.0 - English (base language)
+# Gigabyte Lite V1.1 - English (base language)
 # Format: key=value. Use \n for a line break. Lines starting with # are comments.
 
 
@@ -469,3 +469,52 @@ toast_power_failed=電源モードは変更されませんでした
 language_name_zh_cn=中国語（簡体字）
 language_name_ja=日本語
 language_name_ko=韓国語
+
+# Automation (V1.1)
+nav_automation=自動化
+automation_subtitle=電源・アプリ・スケジュールに応じたプロファイルの自動切り替え
+automation_master=自動化を有効にする
+automation_master_desc=電源、選択したアプリ、スケジュールに応じてプロファイルを自動で切り替えます。手動での切り替えも引き続き使えます。自動化が再適用されるのは、ルールの開始時または終了時のみです。
+automation_active=自動化が動作中: {} · {}
+automation_active_none=有効な自動化ルールはありません。現在は手動設定が適用されています。
+automation_source_power=電源
+automation_source_app=アプリ: {}
+automation_source_schedule=スケジュール {}–{}
+automation_power_title=電源に応じた切り替え
+automation_power_enable=電源に応じてプロファイルを切り替える
+automation_power_desc=ノート PC を電源に接続または切断したときに、AC 電源用またはバッテリー用のプロファイルを適用します。
+automation_power_ac=AC 電源接続時
+automation_power_battery=バッテリー駆動時
+automation_power_current=電源: {}
+automation_source_ac=AC 電源
+automation_source_battery=バッテリー
+automation_profile=プロファイル
+automation_apps_title=アプリケーションプロファイル
+automation_apps_hint=登録された実行ファイルが起動すると、そのプロファイルが適用されます。終了すると、他に有効なルールがない場合は以前のプロファイルが復元されます。ルールは 2 秒ごとに確認され、最初に一致したルールが優先されます。
+automation_apps_exe=実行ファイル名
+automation_apps_exe_hint=例: Cyberpunk2077.exe。フルパスはファイル名に変換されます。
+automation_apps_add=アプリを追加
+automation_apps_running=実行中のプロセス…
+automation_apps_empty=アプリケーションのルールはまだありません。ゲームやアプリの実行ファイル名を追加すると、起動時にプロファイルが適用されます。
+automation_apps_limit=アプリケーションルールは最大 16 件です。最初に一致したルールが優先されます。順序は矢印で変更できます。
+automation_apps_invalid=実行ファイル名を入力してください (例: game.exe)
+automation_apps_duplicate=このアプリケーションにはすでにルールがあります
+automation_move_up=上へ移動
+automation_move_down=下へ移動
+automation_delete=削除
+automation_schedules_title=スケジュール
+automation_schedules_hint=選択した曜日と時間帯に、指定したプロファイルを適用します。日付をまたぐ時間帯にも対応しています。曜日はスケジュールの開始日を基準にします。
+automation_schedules_add=スケジュールを追加
+automation_schedules_empty=スケジュールはまだありません。例: 毎日 23:00–08:00 に夜間向けの「静音」プロファイルを適用。
+automation_schedules_limit=スケジュールは最大 8 件です。
+automation_priority_hint=ルールが重なった場合: アプリケーションルール → スケジュール → 電源
+day_mon=月
+day_tue=火
+day_wed=水
+day_thu=木
+day_fri=金
+day_sat=土
+day_sun=日
+toast_automation_applied=自動化: 「{}」プロファイル ({})
+toast_automation_restored=自動化終了: 以前の設定を復元しました ({})
+toast_automation_restore_failed=自動化は終了しましたが、以前の設定を復元できませんでした: {}

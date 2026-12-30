@@ -1,4 +1,4 @@
-# Gigabyte Lite V1.0 - English (base language)
+# Gigabyte Lite V1.1 - English (base language)
 # Format: key=value. Use \n for a line break. Lines starting with # are comments.
 
 
@@ -469,3 +469,52 @@ toast_power_failed=未更改电源模式
 language_name_zh_cn=简体中文
 language_name_ja=日语
 language_name_ko=韩语
+
+# Automation (V1.1)
+nav_automation=自动化
+automation_subtitle=根据电源、应用程序和计划自动切换配置
+automation_master=启用自动化
+automation_master_desc=根据电源、所选应用程序和计划自动切换配置。手动点击仍然有效；自动化仅在规则开始或结束时重新应用配置。
+automation_active=自动化运行中：{} · {}
+automation_active_none=没有活动的自动化规则。正在使用您的手动设置。
+automation_source_power=电源
+automation_source_app=应用：{}
+automation_source_schedule=计划 {}–{}
+automation_power_title=电源切换
+automation_power_enable=随电源切换配置
+automation_power_desc=笔记本接通或断开电源时，应用交流电源或电池对应的配置。
+automation_power_ac=接通交流电源时
+automation_power_battery=使用电池时
+automation_power_current=电源：{}
+automation_source_ac=交流电源
+automation_source_battery=电池
+automation_profile=配置
+automation_apps_title=应用程序配置
+automation_apps_hint=当列表中的可执行文件启动时，会应用其配置。当它退出时，如果没有其他规则处于活动状态，则恢复之前的配置。每 2 秒检查一次规则；首先匹配的规则生效。
+automation_apps_exe=可执行文件名
+automation_apps_exe_hint=例如 Cyberpunk2077.exe。完整路径会缩减为文件名。
+automation_apps_add=添加应用程序
+automation_apps_running=正在运行的进程…
+automation_apps_empty=尚无应用程序规则。添加游戏或应用程序的可执行文件名，以便在其启动时应用配置。
+automation_apps_limit=最多 16 条应用程序规则。首先匹配的规则生效；使用箭头调整顺序。
+automation_apps_invalid=请输入可执行文件名，例如 game.exe
+automation_apps_duplicate=此应用程序已有规则
+automation_move_up=上移
+automation_move_down=下移
+automation_delete=移除
+automation_schedules_title=计划
+automation_schedules_hint=在所选日期和时间段内应用所选配置。支持跨越午夜的时间范围；日期指计划开始的那一天。
+automation_schedules_add=添加计划
+automation_schedules_empty=尚无计划。例如每天 23:00–08:00 使用“安静”配置作为夜间模式。
+automation_schedules_limit=最多 8 个计划。
+automation_priority_hint=规则重叠时：应用程序规则 → 计划 → 电源。
+day_mon=周一
+day_tue=周二
+day_wed=周三
+day_thu=周四
+day_fri=周五
+day_sat=周六
+day_sun=周日
+toast_automation_applied=自动化：{}配置（{}）
+toast_automation_restored=自动化已结束：已恢复之前的设置（{}）
+toast_automation_restore_failed=自动化已结束，但无法恢复之前的设置：{}

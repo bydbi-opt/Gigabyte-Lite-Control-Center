@@ -1,4 +1,4 @@
-# Gigabyte Lite V1.0 - Russian (ru)
+# Gigabyte Lite V1.1 - Russian (ru)
 # Format: key=value. Use \n for a line break. Lines starting with # are comments.
 
 
@@ -469,3 +469,52 @@ toast_power_failed=Режим питания не изменён
 language_name_zh_cn=Китайский (упрощённый)
 language_name_ja=Японский
 language_name_ko=Корейский
+
+# Automation (V1.1)
+nav_automation=Автоматизация
+automation_subtitle=Автоматическое переключение профилей по источнику питания, приложениям и расписанию
+automation_master=Включить автоматизацию
+automation_master_desc=Автоматически переключает профили по источнику питания, выбранным приложениям и расписанию. Ручные нажатия продолжают работать; автоматизация применяет профиль только при запуске или завершении правила.
+automation_active=Автоматизация активна: {} · {}
+automation_active_none=Ни одно правило автоматизации не активно. Используются ваши ручные настройки.
+automation_source_power=источник питания
+automation_source_app=приложение: {}
+automation_source_schedule=расписание {}–{}
+automation_power_title=Переключение по источнику питания
+automation_power_enable=Переключать профили при смене источника питания
+automation_power_desc=Применяет выбранный профиль при подключении или отключении зарядного устройства.
+automation_power_ac=От сети
+automation_power_battery=От батареи
+automation_power_current=Источник питания: {}
+automation_source_ac=сеть
+automation_source_battery=батарея
+automation_profile=Профиль
+automation_apps_title=Профили приложений
+automation_apps_hint=При запуске указанного исполняемого файла применяется его профиль. При завершении работы приложения восстанавливается предыдущий профиль, если не активно другое правило. Правила проверяются каждые 2 секунды; срабатывает первое подходящее правило.
+automation_apps_exe=Имя исполняемого файла
+automation_apps_exe_hint=Например, Cyberpunk2077.exe. Полный путь сокращается до имени файла.
+automation_apps_add=Добавить приложение
+automation_apps_running=Запущенные процессы…
+automation_apps_empty=Правил для приложений пока нет. Добавьте имя исполняемого файла игры или программы, чтобы применять профиль при её запуске.
+automation_apps_limit=До 16 правил для приложений. Срабатывает первое подходящее правило; меняйте порядок стрелками.
+automation_apps_invalid=Введите имя исполняемого файла, например game.exe
+automation_apps_duplicate=Для этого приложения правило уже есть
+automation_move_up=Переместить вверх
+automation_move_down=Переместить вниз
+automation_delete=Удалить
+automation_schedules_title=Расписания
+automation_schedules_hint=Применяет выбранный профиль в указанные дни и время. Поддерживаются интервалы через полночь; день относится ко дню начала расписания.
+automation_schedules_add=Добавить расписание
+automation_schedules_empty=Расписаний пока нет. Например, 23:00–08:00 каждый день с профилем «Тихий» для ночной работы.
+automation_schedules_limit=До 8 расписаний.
+automation_priority_hint=При пересечении правил: правило приложения → расписание → источник питания.
+day_mon=Пн
+day_tue=Вт
+day_wed=Ср
+day_thu=Чт
+day_fri=Пт
+day_sat=Сб
+day_sun=Вс
+toast_automation_applied=Автоматизация: профиль {} ({})
+toast_automation_restored=Автоматизация завершена: предыдущие настройки восстановлены ({})
+toast_automation_restore_failed=Автоматизация завершена, но не удалось восстановить предыдущие настройки: {}

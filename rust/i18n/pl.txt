@@ -1,4 +1,4 @@
-# Gigabyte Lite V1.0 - English (base language)
+# Gigabyte Lite V1.1 - English (base language)
 # Format: key=value. Use \n for a line break. Lines starting with # are comments.
 
 
@@ -469,3 +469,52 @@ toast_power_failed=Tryb zasilania nie został zmieniony
 language_name_zh_cn=Chiński (uproszczony)
 language_name_ja=Japoński
 language_name_ko=Koreański
+
+# Automation (V1.1)
+nav_automation=Automatyzacja
+automation_subtitle=Automatyczne profile dla źródła zasilania, aplikacji i harmonogramów
+automation_master=Włącz automatyzację
+automation_master_desc=Automatycznie przełącza profile w zależności od źródła zasilania, wybranych aplikacji i harmonogramów. Ręczne kliknięcia nadal działają; automatyzacja ponownie stosuje ustawienia tylko wtedy, gdy reguła się zaczyna lub kończy.
+automation_active=Automatyzacja aktywna: {} · {}
+automation_active_none=Brak aktywnej reguły automatyzacji. Używane są ustawienia ręczne.
+automation_source_power=źródło zasilania
+automation_source_app=aplikacja: {}
+automation_source_schedule=harmonogram {}–{}
+automation_power_title=Przełączanie źródła zasilania
+automation_power_enable=Przełączaj profile wraz ze zmianą źródła zasilania
+automation_power_desc=Stosuje profil dla zasilania sieciowego lub baterii po podłączeniu lub odłączeniu zasilacza.
+automation_power_ac=Na zasilaniu sieciowym
+automation_power_battery=Na baterii
+automation_power_current=Źródło zasilania: {}
+automation_source_ac=Zasilanie sieciowe
+automation_source_battery=Bateria
+automation_profile=Profil
+automation_apps_title=Profile aplikacji
+automation_apps_hint=Po uruchomieniu pliku wykonywalnego z listy stosowany jest jego profil. Po jego zamknięciu przywracany jest poprzedni profil, jeśli nie jest aktywna żadna inna reguła. Reguły są sprawdzane co 2 sekundy; pierwszeństwo ma pierwsza pasująca reguła.
+automation_apps_exe=Nazwa pliku wykonywalnego
+automation_apps_exe_hint=Na przykład Cyberpunk2077.exe. Pełne ścieżki są skracane do samej nazwy pliku.
+automation_apps_add=Dodaj aplikację
+automation_apps_running=Działające procesy…
+automation_apps_empty=Brak reguł aplikacji. Dodaj nazwę pliku wykonywalnego gry lub aplikacji, aby stosować profil po jej uruchomieniu.
+automation_apps_limit=Maksymalnie 16 reguł aplikacji. Pierwszeństwo ma pierwsza pasująca reguła; użyj strzałek, aby zmienić kolejność.
+automation_apps_invalid=Podaj nazwę pliku wykonywalnego, na przykład game.exe
+automation_apps_duplicate=Ta aplikacja ma już regułę
+automation_move_up=Przenieś w górę
+automation_move_down=Przenieś w dół
+automation_delete=Usuń
+automation_schedules_title=Harmonogramy
+automation_schedules_hint=Stosuje wybrany profil w wybranych dniach i godzinach. Obsługiwane są zakresy przechodzące przez północ; dzień dotyczy dnia, w którym harmonogram się rozpoczyna.
+automation_schedules_add=Dodaj harmonogram
+automation_schedules_empty=Brak harmonogramów. Na przykład 23:00–08:00 codziennie z profilem Cichy na noc.
+automation_schedules_limit=Maksymalnie 8 harmonogramów.
+automation_priority_hint=Gdy reguły się nakładają: reguła aplikacji → harmonogram → źródło zasilania.
+day_mon=Pon
+day_tue=Wt
+day_wed=Śr
+day_thu=Czw
+day_fri=Pt
+day_sat=Sob
+day_sun=Niedz
+toast_automation_applied=Automatyzacja: profil {} ({})
+toast_automation_restored=Automatyzacja zakończona: przywrócono poprzednie ustawienia ({})
+toast_automation_restore_failed=Automatyzacja zakończona, ale nie udało się przywrócić poprzednich ustawień: {}

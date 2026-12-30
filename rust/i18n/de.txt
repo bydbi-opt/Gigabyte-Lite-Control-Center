@@ -1,4 +1,4 @@
-# Gigabyte Lite V1.0 - English (base language)
+# Gigabyte Lite V1.1 - English (base language)
 # Format: key=value. Use \n for a line break. Lines starting with # are comments.
 
 
@@ -469,3 +469,52 @@ toast_power_failed=Energiemodus wurde nicht geändert
 language_name_zh_cn=Chinesisch (vereinfacht)
 language_name_ja=Japanisch
 language_name_ko=Koreanisch
+
+# Automation (V1.1)
+nav_automation=Automatisierung
+automation_subtitle=Automatische Profile für Energiequelle, Anwendungen und Zeitpläne
+automation_master=Automatisierung aktivieren
+automation_master_desc=Wechselt Profile automatisch je nach Energiequelle, ausgewählten Anwendungen und Zeitplänen. Manuelles Umschalten bleibt möglich; die Automatisierung greift nur erneut, wenn eine Regel startet oder endet.
+automation_active=Automatisierung aktiv: {} · {}
+automation_active_none=Keine Automatisierungsregel ist aktiv. Ihre manuellen Einstellungen werden verwendet.
+automation_source_power=Energiequelle
+automation_source_app=Anwendung: {}
+automation_source_schedule=Zeitplan {}–{}
+automation_power_title=Wechsel der Energiequelle
+automation_power_enable=Profile mit der Energiequelle wechseln
+automation_power_desc=Wendet das Profil für Netzbetrieb oder Akkubetrieb an, wenn das Netzteil angeschlossen oder getrennt wird.
+automation_power_ac=Im Netzbetrieb
+automation_power_battery=Im Akkubetrieb
+automation_power_current=Energiequelle: {}
+automation_source_ac=Netzbetrieb
+automation_source_battery=Akkubetrieb
+automation_profile=Profil
+automation_apps_title=Anwendungsprofile
+automation_apps_hint=Beim Start einer aufgeführten ausführbaren Datei wird ihr Profil angewendet. Beim Beenden wird das vorherige Profil wiederhergestellt, sofern keine andere Regel aktiv ist. Die Regeln werden alle 2 Sekunden geprüft; die erste passende Regel gewinnt.
+automation_apps_exe=Name der ausführbaren Datei
+automation_apps_exe_hint=Zum Beispiel Cyberpunk2077.exe. Vollständige Pfade werden auf den Dateinamen reduziert.
+automation_apps_add=Anwendung hinzufügen
+automation_apps_running=Laufende Prozesse…
+automation_apps_empty=Noch keine Anwendungsregeln. Den Namen der ausführbaren Datei eines Spiels oder einer Anwendung hinzufügen, um beim Start ein Profil anzuwenden.
+automation_apps_limit=Bis zu 16 Anwendungsregeln. Die erste passende Regel gewinnt; mit den Pfeilen lässt sich die Reihenfolge ändern.
+automation_apps_invalid=Name einer ausführbaren Datei eingeben, zum Beispiel game.exe
+automation_apps_duplicate=Für diese Anwendung gibt es bereits eine Regel
+automation_move_up=Nach oben verschieben
+automation_move_down=Nach unten verschieben
+automation_delete=Entfernen
+automation_schedules_title=Zeitpläne
+automation_schedules_hint=Wendet das ausgewählte Profil an den gewählten Tagen und Uhrzeiten an. Zeiträume über Mitternacht hinweg werden unterstützt; der Tag bezieht sich auf den Tag, an dem der Zeitplan beginnt.
+automation_schedules_add=Zeitplan hinzufügen
+automation_schedules_empty=Noch keine Zeitpläne. Zum Beispiel 23:00–08:00 täglich mit dem Profil „Leise“ für die Nacht.
+automation_schedules_limit=Bis zu 8 Zeitpläne.
+automation_priority_hint=Bei Überschneidung von Regeln: Anwendungsregel → Zeitplan → Energiequelle.
+day_mon=Mo
+day_tue=Di
+day_wed=Mi
+day_thu=Do
+day_fri=Fr
+day_sat=Sa
+day_sun=So
+toast_automation_applied=Automatisierung: Profil {} ({})
+toast_automation_restored=Automatisierung beendet: vorherige Einstellungen wiederhergestellt ({})
+toast_automation_restore_failed=Automatisierung beendet, aber die vorherigen Einstellungen konnten nicht wiederhergestellt werden: {}

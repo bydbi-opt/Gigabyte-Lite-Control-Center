@@ -1,4 +1,4 @@
-# Gigabyte Lite V1.0 - English (base language)
+# Gigabyte Lite V1.1 - English (base language)
 # Format: key=value. Use \n for a line break. Lines starting with # are comments.
 
 
@@ -469,3 +469,52 @@ toast_power_failed=Power mode was not changed
 language_name_zh_cn=Chinese (Simplified)
 language_name_ja=Japanese
 language_name_ko=Korean
+
+# Automation (V1.1)
+nav_automation=Automation
+automation_subtitle=Automatic profiles for power source, apps and schedules
+automation_master=Enable automation
+automation_master_desc=Switches profiles automatically for the power source, selected apps and schedules. Manual clicks keep working; automation reapplies only when a rule starts or ends.
+automation_active=Automation active: {} · {}
+automation_active_none=No automation rule is active. Your manual settings are in use.
+automation_source_power=power source
+automation_source_app=app: {}
+automation_source_schedule=schedule {}–{}
+automation_power_title=Power source switching
+automation_power_enable=Switch profiles with the power source
+automation_power_desc=Applies the profile for AC power or battery when the laptop is plugged in or unplugged.
+automation_power_ac=On AC power
+automation_power_battery=On battery
+automation_power_current=Power source: {}
+automation_source_ac=AC power
+automation_source_battery=Battery
+automation_profile=Profile
+automation_apps_title=Application profiles
+automation_apps_hint=When a listed executable starts, its profile is applied. When it exits, the previous profile is restored if no other rule is active. Rules are checked every 2 seconds; the first matching rule wins.
+automation_apps_exe=Executable name
+automation_apps_exe_hint=For example, Cyberpunk2077.exe. Full paths are reduced to the file name.
+automation_apps_add=Add application
+automation_apps_running=Running processes…
+automation_apps_empty=No application rules yet. Add the executable name of a game or app to apply a profile when it starts.
+automation_apps_limit=Up to 16 application rules. The first matching rule wins; use the arrows to change the order.
+automation_apps_invalid=Enter an executable name, for example game.exe
+automation_apps_duplicate=This application already has a rule
+automation_move_up=Move up
+automation_move_down=Move down
+automation_delete=Remove
+automation_schedules_title=Schedules
+automation_schedules_hint=Applies the selected profile during the chosen days and times. Ranges that cross midnight are supported; the day refers to the day the schedule starts.
+automation_schedules_add=Add schedule
+automation_schedules_empty=No schedules yet. For example, 23:00–08:00 every day with the Quiet profile for the night.
+automation_schedules_limit=Up to 8 schedules.
+automation_priority_hint=When rules overlap: application rule → schedule → power source.
+day_mon=Mon
+day_tue=Tue
+day_wed=Wed
+day_thu=Thu
+day_fri=Fri
+day_sat=Sat
+day_sun=Sun
+toast_automation_applied=Automation: {} profile ({})
+toast_automation_restored=Automation ended: previous settings restored ({})
+toast_automation_restore_failed=Automation ended, but the previous settings could not be restored: {}

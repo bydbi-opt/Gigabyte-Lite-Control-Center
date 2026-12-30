@@ -1,4 +1,4 @@
-# Gigabyte Lite V1.0 - English (base language)
+# Gigabyte Lite V1.1 - English (base language)
 # Format: key=value. Use \n for a line break. Lines starting with # are comments.
 
 
@@ -469,3 +469,52 @@ toast_power_failed=Güç modu değiştirilmedi
 language_name_zh_cn=Çince (Basitleştirilmiş)
 language_name_ja=Japonca
 language_name_ko=Korece
+
+# Automation (V1.1)
+nav_automation=Otomasyon
+automation_subtitle=Güç kaynağı, uygulamalar ve zamanlamalar için otomatik profiller
+automation_master=Otomasyonu etkinleştir
+automation_master_desc=Profilleri güç kaynağına, seçili uygulamalara ve zamanlamalara göre otomatik olarak değiştirir. Elle tıklamalar çalışmaya devam eder; otomasyon yalnızca bir kural başladığında veya sona erdiğinde yeniden uygular.
+automation_active=Otomasyon etkin: {} · {}
+automation_active_none=Etkin otomasyon kuralı yok. Elle yaptığınız ayarlar kullanılıyor.
+automation_source_power=güç kaynağı
+automation_source_app=uygulama: {}
+automation_source_schedule=zamanlama {}–{}
+automation_power_title=Güç kaynağına göre geçiş
+automation_power_enable=Profilleri güç kaynağına göre değiştir
+automation_power_desc=Dizüstü bilgisayar prize takıldığında veya çıkarıldığında AC gücü veya pil için profili uygular.
+automation_power_ac=AC gücünde
+automation_power_battery=Pilde
+automation_power_current=Güç kaynağı: {}
+automation_source_ac=AC gücü
+automation_source_battery=Pil
+automation_profile=Profil
+automation_apps_title=Uygulama profilleri
+automation_apps_hint=Listedeki bir çalıştırılabilir dosya başladığında profili uygulanır. Kapandığında, başka etkin kural yoksa önceki profil geri yüklenir. Kurallar her 2 saniyede bir denetlenir; ilk eşleşen kural kazanır.
+automation_apps_exe=Çalıştırılabilir dosya adı
+automation_apps_exe_hint=Örneğin Cyberpunk2077.exe. Tam yollar dosya adına indirgenir.
+automation_apps_add=Uygulama ekle
+automation_apps_running=Çalışan işlemler…
+automation_apps_empty=Henüz uygulama kuralı yok. Başladığında profil uygulanması için bir oyunun veya uygulamanın çalıştırılabilir dosya adını ekleyin.
+automation_apps_limit=En fazla 16 uygulama kuralı. İlk eşleşen kural kazanır; sırayı değiştirmek için okları kullanın.
+automation_apps_invalid=Bir çalıştırılabilir dosya adı girin, örneğin game.exe
+automation_apps_duplicate=Bu uygulamanın zaten bir kuralı var
+automation_move_up=Yukarı taşı
+automation_move_down=Aşağı taşı
+automation_delete=Kaldır
+automation_schedules_title=Zamanlamalar
+automation_schedules_hint=Seçilen profili belirtilen gün ve saatlerde uygular. Gece yarısını aşan aralıklar desteklenir; gün, zamanlamanın başladığı güne göredir.
+automation_schedules_add=Zamanlama ekle
+automation_schedules_empty=Henüz zamanlama yok. Örneğin, gece için Sessiz profiliyle her gün 23:00–08:00.
+automation_schedules_limit=En fazla 8 zamanlama.
+automation_priority_hint=Kurallar çakıştığında: uygulama kuralı → zamanlama → güç kaynağı.
+day_mon=Pzt
+day_tue=Sal
+day_wed=Çar
+day_thu=Per
+day_fri=Cum
+day_sat=Cmt
+day_sun=Paz
+toast_automation_applied=Otomasyon: {} profili ({})
+toast_automation_restored=Otomasyon sona erdi: önceki ayarlar geri yüklendi ({})
+toast_automation_restore_failed=Otomasyon sona erdi ancak önceki ayarlar geri yüklenemedi: {}

@@ -1,4 +1,4 @@
-# Gigabyte Lite V1.0 - English (base language)
+# Gigabyte Lite V1.1 - English (base language)
 # Format: key=value. Use \n for a line break. Lines starting with # are comments.
 
 
@@ -469,3 +469,52 @@ toast_power_failed=Energiemodus is niet gewijzigd
 language_name_zh_cn=Chinees (vereenvoudigd)
 language_name_ja=Japans
 language_name_ko=Koreaans
+
+# Automation (V1.1)
+nav_automation=Automatisering
+automation_subtitle=Automatische profielen voor voedingsbron, apps en schema's
+automation_master=Automatisering inschakelen
+automation_master_desc=Schakelt automatisch over tussen profielen op basis van de voedingsbron, geselecteerde apps en schema's. Handmatig klikken blijft werken; automatisering past alleen opnieuw toe wanneer een regel begint of eindigt.
+automation_active=Automatisering actief: {} · {}
+automation_active_none=Er is geen automatiseringsregel actief. Uw handmatige instellingen worden gebruikt.
+automation_source_power=voedingsbron
+automation_source_app=app: {}
+automation_source_schedule=schema {}–{}
+automation_power_title=Schakelen op voedingsbron
+automation_power_enable=Profielen wisselen op basis van de voedingsbron
+automation_power_desc=Past het profiel voor netstroom of batterij toe wanneer de laptop wordt aangesloten of losgekoppeld.
+automation_power_ac=Op netstroom
+automation_power_battery=Op batterij
+automation_power_current=Voedingsbron: {}
+automation_source_ac=Netstroom
+automation_source_battery=Batterij
+automation_profile=Profiel
+automation_apps_title=Applicatieprofielen
+automation_apps_hint=Wanneer een opgegeven uitvoerbaar bestand start, wordt het bijbehorende profiel toegepast. Wanneer het stopt, wordt het vorige profiel hersteld als er geen andere regel actief is. Regels worden elke 2 seconden gecontroleerd; de eerste overeenkomende regel heeft voorrang.
+automation_apps_exe=Naam van uitvoerbaar bestand
+automation_apps_exe_hint=Bijvoorbeeld Cyberpunk2077.exe. Volledige paden worden teruggebracht tot de bestandsnaam.
+automation_apps_add=Applicatie toevoegen
+automation_apps_running=Actieve processen…
+automation_apps_empty=Nog geen applicatieregels. Voeg de naam van het uitvoerbare bestand van een game of app toe om een profiel toe te passen wanneer deze start.
+automation_apps_limit=Maximaal 16 applicatieregels. De eerste overeenkomende regel heeft voorrang; gebruik de pijlen om de volgorde te wijzigen.
+automation_apps_invalid=Voer de naam van een uitvoerbaar bestand in, bijvoorbeeld game.exe
+automation_apps_duplicate=Voor deze applicatie bestaat al een regel
+automation_move_up=Omhoog verplaatsen
+automation_move_down=Omlaag verplaatsen
+automation_delete=Verwijderen
+automation_schedules_title=Schema's
+automation_schedules_hint=Past het geselecteerde profiel toe op de gekozen dagen en tijden. Tijdsbereiken over middernacht worden ondersteund; de dag verwijst naar de dag waarop het schema begint.
+automation_schedules_add=Schema toevoegen
+automation_schedules_empty=Nog geen schema's. Bijvoorbeeld 23:00–08:00 elke dag met het profiel Stil voor de nacht.
+automation_schedules_limit=Maximaal 8 schema's.
+automation_priority_hint=Bij overlappende regels: applicatieregel → schema → voedingsbron.
+day_mon=ma
+day_tue=di
+day_wed=wo
+day_thu=do
+day_fri=vr
+day_sat=za
+day_sun=zo
+toast_automation_applied=Automatisering: profiel {} ({})
+toast_automation_restored=Automatisering beëindigd: vorige instellingen hersteld ({})
+toast_automation_restore_failed=Automatisering beëindigd, maar de vorige instellingen konden niet worden hersteld: {}

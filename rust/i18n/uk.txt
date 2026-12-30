@@ -1,4 +1,4 @@
-# Gigabyte Lite V1.0 - English (base language)
+# Gigabyte Lite V1.1 - English (base language)
 # Format: key=value. Use \n for a line break. Lines starting with # are comments.
 
 
@@ -469,3 +469,52 @@ toast_power_failed=Режим живлення не змінено
 language_name_zh_cn=Китайська (спрощена)
 language_name_ja=Японська
 language_name_ko=Корейська
+
+# Automation (V1.1)
+nav_automation=Автоматизація
+automation_subtitle=Автоматичні профілі за джерелом живлення, застосунками та розкладом
+automation_master=Увімкнути автоматизацію
+automation_master_desc=Автоматично перемикає профілі за джерелом живлення, вибраними застосунками та розкладом. Ручні натискання й далі працюють; автоматизація повторно застосовує профіль лише тоді, коли правило починає або завершує дію.
+automation_active=Автоматизація активна: {} · {}
+automation_active_none=Жодне правило автоматизації не активне. Використовуються ваші ручні налаштування.
+automation_source_power=джерело живлення
+automation_source_app=застосунок: {}
+automation_source_schedule=розклад {}–{}
+automation_power_title=Перемикання за джерелом живлення
+automation_power_enable=Перемикати профілі за джерелом живлення
+automation_power_desc=Застосовує профіль для живлення від мережі або батареї, коли ноутбук підключають до мережі чи від'єднують від неї.
+automation_power_ac=Від мережі
+automation_power_battery=Від батареї
+automation_power_current=Джерело живлення: {}
+automation_source_ac=мережа
+automation_source_battery=батарея
+automation_profile=Профіль
+automation_apps_title=Профілі застосунків
+automation_apps_hint=Коли запускається вказаний виконуваний файл, застосовується його профіль. Коли він завершується, попередній профіль відновлюється, якщо не активне інше правило. Правила перевіряються кожні 2 секунди; спрацьовує перше відповідне правило.
+automation_apps_exe=Назва виконуваного файлу
+automation_apps_exe_hint=Наприклад, Cyberpunk2077.exe. Повні шляхи скорочуються до назви файлу.
+automation_apps_add=Додати застосунок
+automation_apps_running=Запущені процеси…
+automation_apps_empty=Правил для застосунків ще немає. Додайте назву виконуваного файлу гри або програми, щоб застосовувати профіль під час її запуску.
+automation_apps_limit=До 16 правил для застосунків. Спрацьовує перше відповідне правило; змінюйте порядок стрілками.
+automation_apps_invalid=Введіть назву виконуваного файлу, наприклад game.exe
+automation_apps_duplicate=Для цього застосунку вже є правило
+automation_move_up=Перемістити вгору
+automation_move_down=Перемістити вниз
+automation_delete=Вилучити
+automation_schedules_title=Розклади
+automation_schedules_hint=Застосовує вибраний профіль у вибрані дні та години. Підтримуються діапазони, що перетинають північ; день стосується дня початку розкладу.
+automation_schedules_add=Додати розклад
+automation_schedules_empty=Розкладів ще немає. Наприклад, 23:00–08:00 щодня з профілем «Тихий» для ночі.
+automation_schedules_limit=До 8 розкладів.
+automation_priority_hint=Коли правила перетинаються: правило застосунку → розклад → джерело живлення.
+day_mon=Пн
+day_tue=Вт
+day_wed=Ср
+day_thu=Чт
+day_fri=Пт
+day_sat=Сб
+day_sun=Нд
+toast_automation_applied=Автоматизація: профіль {} ({})
+toast_automation_restored=Автоматизацію завершено: попередні налаштування відновлено ({})
+toast_automation_restore_failed=Автоматизацію завершено, але не вдалося відновити попередні налаштування: {}

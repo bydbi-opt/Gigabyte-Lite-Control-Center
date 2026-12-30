@@ -1,4 +1,4 @@
-# Gigabyte Lite V1.0 - English (base language)
+# Gigabyte Lite V1.1 - English (base language)
 # Format: key=value. Use \n for a line break. Lines starting with # are comments.
 
 
@@ -469,3 +469,52 @@ toast_power_failed=Chế độ nguồn không thay đổi
 language_name_zh_cn=Tiếng Trung (giản thể)
 language_name_ja=Tiếng Nhật
 language_name_ko=Tiếng Hàn
+
+# Automation (V1.1)
+nav_automation=Tự động hóa
+automation_subtitle=Cấu hình tự động theo nguồn điện, ứng dụng và lịch
+automation_master=Bật tự động hóa
+automation_master_desc=Tự động chuyển cấu hình theo nguồn điện, ứng dụng được chọn và lịch. Thao tác thủ công vẫn hoạt động; tự động hóa chỉ áp dụng lại khi một quy tắc bắt đầu hoặc kết thúc.
+automation_active=Tự động hóa đang hoạt động: {} · {}
+automation_active_none=Không có quy tắc tự động hóa nào đang hoạt động. Cài đặt thủ công của bạn đang được sử dụng.
+automation_source_power=nguồn điện
+automation_source_app=ứng dụng: {}
+automation_source_schedule=lịch {}-{}
+automation_power_title=Chuyển theo nguồn điện
+automation_power_enable=Chuyển cấu hình theo nguồn điện
+automation_power_desc=Áp dụng cấu hình cho nguồn AC hoặc pin khi laptop được cắm sạc hoặc rút sạc.
+automation_power_ac=Khi dùng nguồn AC
+automation_power_battery=Khi dùng pin
+automation_power_current=Nguồn điện: {}
+automation_source_ac=Nguồn AC
+automation_source_battery=Pin
+automation_profile=Cấu hình
+automation_apps_title=Cấu hình theo ứng dụng
+automation_apps_hint=Khi một tệp thực thi trong danh sách khởi chạy, cấu hình của tệp đó được áp dụng. Khi tệp thoát, cấu hình trước đó được khôi phục nếu không có quy tắc nào khác đang hoạt động. Quy tắc được kiểm tra mỗi 2 giây; quy tắc khớp đầu tiên sẽ được ưu tiên.
+automation_apps_exe=Tên tệp thực thi
+automation_apps_exe_hint=Ví dụ: Cyberpunk2077.exe. Đường dẫn đầy đủ sẽ được rút gọn thành tên tệp.
+automation_apps_add=Thêm ứng dụng
+automation_apps_running=Tiến trình đang chạy:
+automation_apps_empty=Chưa có quy tắc ứng dụng nào. Thêm tên tệp thực thi của trò chơi hoặc ứng dụng để áp dụng cấu hình khi ứng dụng khởi chạy.
+automation_apps_limit=Tối đa 16 quy tắc ứng dụng. Quy tắc khớp đầu tiên được ưu tiên; dùng các mũi tên để thay đổi thứ tự.
+automation_apps_invalid=Nhập tên tệp thực thi, ví dụ game.exe
+automation_apps_duplicate=Ứng dụng này đã có quy tắc
+automation_move_up=Di chuyển lên
+automation_move_down=Di chuyển xuống
+automation_delete=Gỡ bỏ
+automation_schedules_title=Lịch
+automation_schedules_hint=Áp dụng cấu hình đã chọn trong những ngày và khung giờ đã đặt. Hỗ trợ khoảng thời gian qua nửa đêm; ngày được tính theo ngày lịch bắt đầu.
+automation_schedules_add=Thêm lịch
+automation_schedules_empty=Chưa có lịch nào. Ví dụ: 23:00-08:00 hằng ngày với cấu hình Yên tĩnh cho ban đêm.
+automation_schedules_limit=Tối đa 8 lịch.
+automation_priority_hint=Khi các quy tắc trùng nhau: quy tắc ứng dụng → lịch → nguồn điện.
+day_mon=T2
+day_tue=T3
+day_wed=T4
+day_thu=T5
+day_fri=T6
+day_sat=T7
+day_sun=CN
+toast_automation_applied=Tự động hóa: cấu hình {} ({})
+toast_automation_restored=Đã kết thúc tự động hóa: đã khôi phục cài đặt trước đó ({})
+toast_automation_restore_failed=Đã kết thúc tự động hóa, nhưng không thể khôi phục cài đặt trước đó: {}

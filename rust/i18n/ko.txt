@@ -1,4 +1,4 @@
-# Gigabyte Lite V1.0 - English (base language)
+# Gigabyte Lite V1.1 - English (base language)
 # Format: key=value. Use \n for a line break. Lines starting with # are comments.
 
 
@@ -469,3 +469,52 @@ toast_power_failed=전원 모드가 변경되지 않았습니다
 language_name_zh_cn=중국어(간체)
 language_name_ja=일본어
 language_name_ko=한국어
+
+# Automation (V1.1)
+nav_automation=자동화
+automation_subtitle=전원, 앱 및 일정에 따른 자동 프로필
+automation_master=자동화 사용
+automation_master_desc=전원, 선택한 앱, 일정에 따라 프로필을 자동으로 전환합니다. 수동 클릭은 계속 작동하며, 자동화는 규칙이 시작되거나 끝날 때만 다시 적용됩니다.
+automation_active=자동화 활성: {} · {}
+automation_active_none=활성화된 자동화 규칙이 없습니다. 수동 설정이 사용 중입니다.
+automation_source_power=전원
+automation_source_app=앱: {}
+automation_source_schedule=일정 {}–{}
+automation_power_title=전원 공급원 전환
+automation_power_enable=전원에 따라 프로필 전환
+automation_power_desc=노트북을 연결하거나 분리할 때 AC 전원 또는 배터리용 프로필을 적용합니다.
+automation_power_ac=AC 전원 사용 시
+automation_power_battery=배터리 사용 시
+automation_power_current=전원: {}
+automation_source_ac=AC 전원
+automation_source_battery=배터리
+automation_profile=프로필
+automation_apps_title=앱 프로필
+automation_apps_hint=목록에 있는 실행 파일이 시작되면 해당 프로필이 적용됩니다. 종료되면 다른 활성 규칙이 없을 때 이전 프로필이 복원됩니다. 규칙은 2초마다 확인되며, 먼저 일치하는 규칙이 적용됩니다.
+automation_apps_exe=실행 파일 이름
+automation_apps_exe_hint=예: Cyberpunk2077.exe. 전체 경로를 입력하면 파일 이름만 사용됩니다.
+automation_apps_add=앱 추가
+automation_apps_running=실행 중인 프로세스…
+automation_apps_empty=앱 규칙이 아직 없습니다. 게임이나 앱의 실행 파일 이름을 추가하면 시작 시 프로필이 적용됩니다.
+automation_apps_limit=최대 16개의 앱 규칙. 먼저 일치하는 규칙이 적용되며, 화살표로 순서를 변경할 수 있습니다.
+automation_apps_invalid=실행 파일 이름을 입력하세요. 예: game.exe
+automation_apps_duplicate=이 앱에는 이미 규칙이 있습니다
+automation_move_up=위로 이동
+automation_move_down=아래로 이동
+automation_delete=제거
+automation_schedules_title=일정
+automation_schedules_hint=선택한 요일과 시간에 지정한 프로필을 적용합니다. 자정을 넘기는 범위도 지원되며, 요일은 일정이 시작되는 날을 기준으로 합니다.
+automation_schedules_add=일정 추가
+automation_schedules_empty=일정이 아직 없습니다. 예: 매일 23:00–08:00에 조용함 프로필로 야간 사용.
+automation_schedules_limit=최대 8개의 일정.
+automation_priority_hint=규칙이 겹칠 때 우선순위: 앱 규칙 → 일정 → 전원.
+day_mon=월
+day_tue=화
+day_wed=수
+day_thu=목
+day_fri=금
+day_sat=토
+day_sun=일
+toast_automation_applied=자동화: {} 프로필 ({})
+toast_automation_restored=자동화 종료: 이전 설정 복원됨 ({})
+toast_automation_restore_failed=자동화가 종료되었지만 이전 설정을 복원하지 못했습니다: {}

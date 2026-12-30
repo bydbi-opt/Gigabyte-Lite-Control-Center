@@ -1,4 +1,4 @@
-# Gigabyte Lite V1.0 - English (base language)
+# Gigabyte Lite V1.1 - English (base language)
 # Format: key=value. Use \n for a line break. Lines starting with # are comments.
 
 
@@ -469,3 +469,52 @@ toast_power_failed=Mode daya tidak diubah
 language_name_zh_cn=Tionghoa (Sederhana)
 language_name_ja=Jepang
 language_name_ko=Korea
+
+# Automation (V1.1)
+nav_automation=Otomasi
+automation_subtitle=Profil otomatis berdasarkan sumber daya, aplikasi, dan jadwal
+automation_master=Aktifkan otomasi
+automation_master_desc=Mengganti profil secara otomatis berdasarkan sumber daya, aplikasi terpilih, dan jadwal. Klik manual tetap berfungsi; otomasi hanya diterapkan kembali saat aturan dimulai atau berakhir.
+automation_active=Otomasi aktif: {} · {}
+automation_active_none=Tidak ada aturan otomasi yang aktif. Pengaturan manual Anda sedang digunakan.
+automation_source_power=sumber daya
+automation_source_app=aplikasi: {}
+automation_source_schedule=jadwal {}–{}
+automation_power_title=Peralihan sumber daya
+automation_power_enable=Ganti profil sesuai sumber daya
+automation_power_desc=Menerapkan profil untuk daya AC atau baterai saat laptop dicolokkan atau dicabut.
+automation_power_ac=Saat daya AC
+automation_power_battery=Saat baterai
+automation_power_current=Sumber daya: {}
+automation_source_ac=Daya AC
+automation_source_battery=Baterai
+automation_profile=Profil
+automation_apps_title=Profil aplikasi
+automation_apps_hint=Saat file eksekusi yang terdaftar dimulai, profilnya diterapkan. Saat ditutup, profil sebelumnya dipulihkan jika tidak ada aturan lain yang aktif. Aturan diperiksa setiap 2 detik; aturan pertama yang cocok yang dipakai.
+automation_apps_exe=Nama file eksekusi
+automation_apps_exe_hint=Contoh: Cyberpunk2077.exe. Jalur lengkap dikurangi menjadi nama file saja.
+automation_apps_add=Tambah aplikasi
+automation_apps_running=Proses yang berjalan…
+automation_apps_empty=Belum ada aturan aplikasi. Tambahkan nama file eksekusi game atau aplikasi untuk menerapkan profil saat dimulai.
+automation_apps_limit=Hingga 16 aturan aplikasi. Aturan pertama yang cocok yang dipakai; gunakan panah untuk mengubah urutan.
+automation_apps_invalid=Masukkan nama file eksekusi, misalnya game.exe
+automation_apps_duplicate=Aplikasi ini sudah memiliki aturan
+automation_move_up=Naikkan
+automation_move_down=Turunkan
+automation_delete=Hapus
+automation_schedules_title=Jadwal
+automation_schedules_hint=Menerapkan profil terpilih pada hari dan waktu yang dipilih. Rentang yang melewati tengah malam didukung; hari mengacu pada hari saat jadwal dimulai.
+automation_schedules_add=Tambah jadwal
+automation_schedules_empty=Belum ada jadwal. Contoh: 23:00–08:00 setiap hari dengan profil Tenang untuk malam hari.
+automation_schedules_limit=Hingga 8 jadwal.
+automation_priority_hint=Saat aturan tumpang tindih: aturan aplikasi → jadwal → sumber daya.
+day_mon=Sen
+day_tue=Sel
+day_wed=Rab
+day_thu=Kam
+day_fri=Jum
+day_sat=Sab
+day_sun=Min
+toast_automation_applied=Otomasi: profil {} ({})
+toast_automation_restored=Otomasi berakhir: pengaturan sebelumnya dipulihkan ({})
+toast_automation_restore_failed=Otomasi berakhir, tetapi pengaturan sebelumnya tidak dapat dipulihkan: {}
