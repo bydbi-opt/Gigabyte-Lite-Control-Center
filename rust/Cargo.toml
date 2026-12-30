@@ -1,8 +1,8 @@
 [package]
 name = "gigabyte-lite"
-version = "1.0.1"
+version = "1.1.0"
 edition = "2021"
-description = "Gigabyte Lite V1.0.1 - Rust control center for GIGABYTE AORUS/AERO laptops"
+description = "Gigabyte Lite V1.1 - Rust control center for GIGABYTE AORUS/AERO laptops"
 license = "MIT"
 build = "build.rs"
 
