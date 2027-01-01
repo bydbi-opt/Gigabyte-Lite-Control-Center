@@ -1,14 +1,18 @@
 [package]
 name = "gigabyte-lite"
-version = "1.1.0"
+version = "1.1.1"
 edition = "2021"
-description = "Gigabyte Lite V1.1 - Rust control center for GIGABYTE AORUS/AERO laptops"
+description = "Gigabyte Lite V1.1.1 - Rust control center and installer for GIGABYTE AORUS/AERO laptops"
 license = "MIT"
 build = "build.rs"
 
 [[bin]]
 name = "GigabyteLite"
 path = "src/main.rs"
+
+[[bin]]
+name = "GigabyteLiteSetup"
+path = "src/setup_main.rs"
 
 [dependencies]
 # The V1.x line renders egui on the CPU through softbuffer. This avoids loading the
@@ -27,6 +31,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11.3"
 quick-xml = "0.43.0"
+zip = { version = "2.4.2", default-features = false, features = ["deflate-flate2", "flate2"] }
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
 windows-sys = { version = "0.59.0", features = [
   "Win32_Foundation",
   "Win32_Security",
@@ -50,7 +56,11 @@ windows-sys = { version = "0.59.0", features = [
   "Win32_Devices_DeviceAndDriverInstallation",
   "Win32_Devices_HumanInterfaceDevice",
   "Win32_Networking_WinHttp",
-  "Win32_System_Memory"
+  "Win32_System_Memory",
+  "Win32_Security_Cryptography",
+  "Win32_Security_WinTrust",
+  "Win32_UI_Controls",
+  "Win32_UI_Controls_Dialogs"
 ] }
 
 [build-dependencies]
