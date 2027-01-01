@@ -191,6 +191,9 @@ pub struct App {
     pub model: ModelInfo,
     pub ec_ok: bool,
     pub gcc_blocked: bool,
+    /// Mirror of `gcc_blocked` shared with the independent-fan worker thread so
+    /// it stops writing to the EC as soon as the runtime GCC guard trips.
+    pub gcc_block_flag: Arc<AtomicBool>,
     pub gcc_ui: GccUi,
     pub test_ui: TestUi,
     pub hardware: Option<Arc<HardwareManager>>,
@@ -274,6 +277,7 @@ impl App {
             model: startup.model,
             ec_ok: startup.ec_ok,
             gcc_blocked: startup.gcc_blocked,
+            gcc_block_flag: Arc::new(AtomicBool::new(startup.gcc_blocked)),
             gcc_ui: GccUi {
                 evidence: gcc_evidence,
                 busy: false,
@@ -383,6 +387,78 @@ impl App {
         self.gcc_blocked || !self.ec_ok
     }
 
+    pub fn set_gcc_blocked_state(&mut self, blocked: bool) {
+        self.gcc_blocked = blocked;
+        self.gcc_block_flag.store(blocked, Ordering::SeqCst);
+    }
+
+    /// Switch the running session to the GCC-blocked state. Mirrors the V0.3
+    /// `EnterGccBlockedState`: persists the flag, logs the transition, disables
+    /// hotkeys, keeps telemetry read-only and shows the GCC banner.
+    pub fn enter_gcc_blocked(
+        &mut self,
+        evidence: Vec<GccEvidence>,
+        runtime_log: &str,
+        log_message: &str,
+    ) {
+        if self.gcc_blocked {
+            return;
+        }
+        self.set_gcc_blocked_state(true);
+        gcc::set_blocked(true);
+        gcc::log_runtime(runtime_log);
+        log::write(log_message);
+        self.gcc_ui.evidence = evidence;
+        winmsg::enable_hotkeys(false);
+        if matches!(self.phase, Phase::Ready | Phase::TestOffer) {
+            self.toast(self.tr("gcc_banner"), ToastKind::Warn);
+        }
+    }
+
+    /// Confirm the light probe with full evidence and enter the blocked state.
+    fn detect_gcc_now(&mut self, runtime_log: &str, log_message: &str) -> bool {
+        let evidence = gcc::detect_active();
+        if evidence.is_empty() {
+            return false;
+        }
+        self.enter_gcc_blocked(evidence, runtime_log, log_message);
+        true
+    }
+
+    /// Lightweight guard run once per second in the Ready loop so GCC (for
+    /// example OSDwindow.exe started by a leftover autostart entry) is noticed
+    /// even when the user does not trigger a hardware action.
+    fn gcc_guard_tick(&mut self) {
+        let ready = self.phase == Phase::Ready;
+        if !runtime_guard_can_probe(ready, self.gcc_blocked, self.gcc_ui.busy) {
+            return;
+        }
+        if runtime_guard_should_block(ready, self.gcc_blocked, self.gcc_ui.busy, gcc::detect_active_light()) {
+            self.detect_gcc_now(
+                "GCC became active; writes blocked and independent fan control paused",
+                "GCC detected during operation; control blocked",
+            );
+        }
+    }
+
+    /// Fresh light check before any hardware write (V0.3 `EnsureGccUnblocked`).
+    /// Returns false and blocks the session when GCC became active.
+    pub fn gcc_write_allowed(&mut self) -> bool {
+        // Hardware writes are possible from the Ready pages and from the
+        // first-run test offer dialog (starting the hardware test).
+        let probe_allowed = matches!(self.phase, Phase::Ready | Phase::TestOffer);
+        if runtime_guard_can_probe(probe_allowed, self.gcc_blocked, self.gcc_ui.busy) {
+            let light_active = gcc::detect_active_light();
+            if runtime_guard_should_block(probe_allowed, self.gcc_blocked, self.gcc_ui.busy, light_active) {
+                self.detect_gcc_now(
+                    "active GCC detected during operation",
+                    "GCC detected before hardware action; control blocked",
+                );
+            }
+        }
+        !self.control_blocked()
+    }
+
     pub fn snapshot(&self) -> Snapshot {
         self.hardware.as_ref().map(|h| h.last()).unwrap_or_default()
     }
@@ -423,6 +499,14 @@ impl App {
             hw.start();
             self.hardware = Some(hw);
         }
+        if let Some(hw) = &self.hardware {
+            let gcc_flag = self.gcc_block_flag.clone();
+            hw.set_independent_guard(Some(Arc::new(move || {
+                independent_guard_allows(gcc_flag.load(Ordering::SeqCst), gcc::detect_active_light)
+            })));
+        }
+        // Catch GCC that appeared while startup dialogs were open.
+        self.gcc_guard_tick();
         winmsg::enable_hotkeys(self.settings.hotkeys_enabled && !self.gcc_blocked);
         if self.ec_ok && !self.gcc_blocked {
             self.spawn_startup_restore(0);
@@ -436,10 +520,15 @@ impl App {
         if self.test_ui.rx.is_some() || self.phase == Phase::Testing {
             return;
         }
-        if self.control_blocked() {
+        if !self.gcc_write_allowed() {
             // Control is locked (GCC active or controller not answering):
             // only the read-only MUX check would be meaningful, so keep all
-            // writes blocked just like the main window does.
+            // writes blocked just like the main window does. If the guard just
+            // tripped while the test offer dialog was open, move on to the
+            // Ready screen so the GCC banner and blocked state are visible.
+            if self.phase == Phase::TestOffer {
+                self.enter_ready();
+            }
             self.toast(self.tr("gcc_banner"), ToastKind::Warn);
             return;
         }
@@ -600,7 +689,7 @@ impl App {
         if !self.settings.passed(Feature::Fans) {
             return;
         }
-        if self.control_blocked() {
+        if !self.gcc_write_allowed() {
             self.toast(self.tr("gcc_banner"), ToastKind::Warn);
             return;
         }
@@ -626,7 +715,7 @@ impl App {
     }
 
     pub fn set_power_mode(&mut self, mode: i32) {
-        if self.control_blocked() {
+        if !self.gcc_write_allowed() {
             self.toast(self.tr("gcc_banner"), ToastKind::Warn);
             return;
         }
@@ -642,7 +731,7 @@ impl App {
     }
 
     pub fn apply_cpu_limits(&mut self, pl1: i32, pl2: i32) {
-        if self.control_blocked() {
+        if !self.gcc_write_allowed() {
             self.toast(self.tr("gcc_banner"), ToastKind::Warn);
             return;
         }
@@ -670,7 +759,7 @@ impl App {
         if !self.settings.passed(Feature::Battery) {
             return;
         }
-        if self.control_blocked() {
+        if !self.gcc_write_allowed() {
             self.toast(self.tr("gcc_banner"), ToastKind::Warn);
             return;
         }
@@ -689,7 +778,7 @@ impl App {
         if !self.settings.passed(Feature::Fans) {
             return;
         }
-        if self.control_blocked() {
+        if !self.gcc_write_allowed() {
             self.toast(self.tr("gcc_banner"), ToastKind::Warn);
             return;
         }
@@ -740,7 +829,7 @@ impl App {
         if !self.settings.passed(Feature::Fans) {
             return;
         }
-        if self.control_blocked() {
+        if !self.gcc_write_allowed() {
             self.toast(self.tr("gcc_banner"), ToastKind::Warn);
             return;
         }
@@ -785,7 +874,7 @@ impl App {
         if !self.settings.passed(Feature::Fans) {
             return;
         }
-        if self.control_blocked() {
+        if !self.gcc_write_allowed() {
             self.toast(self.tr("gcc_banner"), ToastKind::Warn);
             return;
         }
@@ -1083,6 +1172,10 @@ impl App {
     // -----------------------------------------------------------------------
 
     pub fn apply_keyboard(&mut self) {
+        if !self.gcc_write_allowed() {
+            self.toast(self.tr("gcc_banner"), ToastKind::Warn);
+            return;
+        }
         let r = self.rgb.apply_keyboard(&self.settings);
         match r {
             Ok(()) => {
@@ -1094,6 +1187,10 @@ impl App {
     }
 
     pub fn apply_light_bar(&mut self) {
+        if !self.gcc_write_allowed() {
+            self.toast(self.tr("gcc_banner"), ToastKind::Warn);
+            return;
+        }
         match self.rgb.apply_light_bar(&self.settings) {
             Ok(()) => {
                 self.settings.save();
@@ -1103,7 +1200,28 @@ impl App {
         }
     }
 
+    /// Push the disabled keyboard state to the controller (Apply on the
+    /// lighting page while the keyboard toggle is off). Guarded like every
+    /// other hardware write.
+    pub fn turn_off_keyboard(&mut self) {
+        if !self.gcc_write_allowed() {
+            self.toast(self.tr("gcc_banner"), ToastKind::Warn);
+            return;
+        }
+        match self.rgb.off_keyboard() {
+            Ok(()) => {
+                self.settings.save();
+                self.toast(self.tr("toast_rgb_off"), ToastKind::Success);
+            }
+            Err(e) => self.toast(self.trf("rgb_apply_failed", &e), ToastKind::Error),
+        }
+    }
+
     pub fn turn_off_all_lighting(&mut self) {
+        if !self.gcc_write_allowed() {
+            self.toast(self.tr("gcc_banner"), ToastKind::Warn);
+            return;
+        }
         self.settings.keyboard_rgb_enabled = false;
         self.settings.light_bar_enabled = false;
         self.settings.save();
@@ -1120,6 +1238,10 @@ impl App {
     }
 
     pub fn turn_off_light_bar(&mut self) {
+        if !self.gcc_write_allowed() {
+            self.toast(self.tr("gcc_banner"), ToastKind::Warn);
+            return;
+        }
         self.settings.light_bar_enabled = false;
         self.settings.save();
         if let Err(e) = self.rgb.off_light_bar() {
@@ -1163,7 +1285,7 @@ impl App {
             AlertEvent::OverrideOn => {
                 self.last_alert_temp = cpu_temp;
                 log::write(&format!("Thermal alert: emergency fan override on (CPU {cpu_temp} C)"));
-                if self.control_blocked() {
+                if !self.gcc_write_allowed() {
                     self.toast(self.tr("alert_override_blocked"), ToastKind::Warn);
                     return;
                 }
@@ -1187,7 +1309,7 @@ impl App {
             AlertEvent::OverrideOff => {
                 log::write("Thermal alert: emergency fan override off, restoring fan mode");
                 if let Some(saved) = self.override_saved.take() {
-                    if !self.control_blocked() {
+                    if self.gcc_write_allowed() {
                         if let Some(hw) = self.hardware.clone() {
                             let result = if saved.fan_control_type == 1 {
                                 hw.start_independent_fans(&saved.ind_cpu_temps, &saved.ind_cpu_duties, &saved.ind_gpu_temps, &saved.ind_gpu_duties)
@@ -1633,14 +1755,14 @@ impl App {
                     }
                 }
                 WinEvent::Resume => {
-                    if self.phase == Phase::Ready && self.ec_ok && !self.gcc_blocked {
+                    if self.phase == Phase::Ready && self.ec_ok && self.gcc_write_allowed() {
                         log::write("Resume from sleep: restoring hardware settings");
                         self.spawn_startup_restore(3000);
                     }
                 }
                 WinEvent::SessionEnd => {
                     if let Some(hw) = &self.hardware {
-                        let gcc_active = gcc::detect_active_light();
+                        let gcc_active = self.gcc_blocked || gcc::detect_active_light();
                         hw.restore_classic_auto_on_exit(gcc_active);
                     }
                     self.settings.save();
@@ -1739,7 +1861,7 @@ impl App {
                     Ok(_) => {
                         if self.phase == Phase::GccGuard {
                             gcc::set_user_preference("disabled", false);
-                            self.gcc_blocked = false;
+                            self.set_gcc_blocked_state(false);
                             self.gcc_ui.error = None;
                             self.gcc_ui.evidence.clear();
                             log::write("GCC disabled at startup; control unlocked");
@@ -1749,8 +1871,12 @@ impl App {
                             self.gcc_ui.error = None;
                             self.toast(self.tr("gcc_restored"), ToastKind::Success);
                         } else {
-                            self.gcc_blocked = false;
+                            self.set_gcc_blocked_state(false);
+                            gcc::set_blocked(false);
                             self.gcc_ui.error = None;
+                            self.gcc_ui.evidence.clear();
+                            gcc::log_runtime("GCC disabled from main window; control unlocked");
+                            log::write("GCC disabled; control unlocked");
                             self.toast(self.tr("gcc_unlocked"), ToastKind::Success);
                             if self.phase == Phase::Ready {
                                 winmsg::enable_hotkeys(self.settings.hotkeys_enabled);
@@ -1767,6 +1893,10 @@ impl App {
                         }
                     }
                 }
+                // A successful restore brings GCC back and a successful disable
+                // clears it; re-evaluate right away instead of waiting for the
+                // next one-second Ready tick. No-op in startup phases.
+                self.gcc_guard_tick();
             }
         }
         // Startup restore notification.
@@ -1781,6 +1911,8 @@ impl App {
         let now = hardware::now_ms();
         if now.saturating_sub(self.last_sample_ms) >= 1000 {
             self.last_sample_ms = now;
+            // Dynamic GCC guard: OSDwindow/GCC can start after the app is Ready.
+            self.gcc_guard_tick();
             if let Some(hw) = &self.hardware {
                 let snap = hw.last();
                 if snap.hardware_ok {
@@ -1996,6 +2128,7 @@ impl App {
         if !self.gcc_blocked || self.phase != Phase::Ready {
             return;
         }
+        let error = self.gcc_ui.error.clone();
         card_fill(ui, RED_SOFT, Color32::from_rgb(110, 44, 54), |ui| {
             ui.horizontal(|ui| {
                 ui.label(strong(self.tr("gcc_banner"), 13.5, RED));
@@ -2008,6 +2141,11 @@ impl App {
                     }
                 });
             });
+            if let Some(err) = &error {
+                ui.add_space(4.0);
+                ui.label(normal(format!("{}: {}", self.tr("gcc_failed"), err), 12.5, RED));
+                muted(ui, self.tr("gcc_failed_hint"));
+            }
         });
         ui.add_space(10.0);
     }
@@ -2239,7 +2377,7 @@ impl crate::runner::App for App {
 
     fn on_exit(&mut self, _ctx: &egui::Context) {
         if let Some(hw) = &self.hardware {
-            let gcc_active = gcc::detect_active_light();
+            let gcc_active = self.gcc_blocked || gcc::detect_active_light();
             hw.restore_classic_auto_on_exit(gcc_active);
             hw.shutdown();
         }
@@ -2247,6 +2385,30 @@ impl crate::runner::App for App {
         self.tray = None;
         log::write("Gigabyte Lite exited");
     }
+}
+
+/// Pure guard decision: the runtime light probe may run only when the current
+/// phase allows hardware writes, control is not blocked yet and no GCC
+/// disable/restore operation is in flight.
+pub fn runtime_guard_can_probe(probe_allowed: bool, already_blocked: bool, busy: bool) -> bool {
+    probe_allowed && !already_blocked && !busy
+}
+
+/// Pure guard decision: a positive light probe during a permitted moment puts
+/// the session into the GCC-blocked state (V0.3 `EnterGccBlockedState`).
+pub fn runtime_guard_should_block(
+    probe_allowed: bool,
+    already_blocked: bool,
+    busy: bool,
+    light_active: bool,
+) -> bool {
+    runtime_guard_can_probe(probe_allowed, already_blocked, busy) && light_active
+}
+
+/// Pure guard decision for the independent-fan worker. The light probe is
+/// lazy so a flagged block never triggers registry/process scans.
+pub fn independent_guard_allows(blocked_flag: bool, light_probe: impl FnOnce() -> bool) -> bool {
+    !blocked_flag && !light_probe()
 }
 
 /// Parse the `/Date(ms)/` format used by V0.3 settings.
@@ -2308,4 +2470,36 @@ pub fn format_duration(secs: u64) -> String {
 /// Helper: RichText for a page section heading.
 pub fn heading(text: &str) -> RichText {
     strong(text, 16.0, TEXT)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn runtime_guard_probes_only_when_ready_and_unblocked() {
+        assert!(runtime_guard_can_probe(true, false, false));
+        assert!(!runtime_guard_can_probe(false, false, false)); // startup dialogs / testing
+        assert!(!runtime_guard_can_probe(true, true, false)); // already blocked
+        assert!(!runtime_guard_can_probe(true, false, true)); // disable/restore in flight
+    }
+
+    #[test]
+    fn runtime_guard_blocks_on_positive_probe() {
+        // GCC appears while the app is Ready and idle: must enter blocked state.
+        assert!(runtime_guard_should_block(true, false, false, true));
+        // No GCC or not eligible: never enter/retrigger the blocked state.
+        assert!(!runtime_guard_should_block(true, false, false, false));
+        assert!(!runtime_guard_should_block(true, true, false, true));
+        assert!(!runtime_guard_should_block(true, false, true, true));
+        assert!(!runtime_guard_should_block(false, false, false, true));
+    }
+
+    #[test]
+    fn independent_guard_flag_short_circuits_light_probe() {
+        assert!(independent_guard_allows(false, || false));
+        assert!(!independent_guard_allows(false, || true));
+        // A set block flag must deny writes without probing GCC at all.
+        assert!(!independent_guard_allows(true, || panic!("light probe must not run")));
+    }
 }

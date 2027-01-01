@@ -141,7 +141,7 @@ impl App {
         if leave {
             gcc::set_user_preference("left_as_is", true);
             gcc::log_runtime("user left GCC active at startup");
-            self.gcc_blocked = true;
+            self.set_gcc_blocked_state(true);
             self.enter_ready();
         }
         if exit {
@@ -375,7 +375,9 @@ impl App {
         match dlg.action {
             ConfirmAction::None => {}
             ConfirmAction::MuxSwitch(discrete) => {
-                if let Some(hw) = self.hardware.clone() {
+                if !self.gcc_write_allowed() {
+                    self.toast(self.tr("gcc_banner"), ToastKind::Warn);
+                } else if let Some(hw) = self.hardware.clone() {
                     match hw.set_mux(discrete) {
                         Ok(()) => {
                             self.toast(self.tr("toast_mux_changed"), ToastKind::Success);

@@ -207,14 +207,8 @@ impl App {
             if self.settings.keyboard_rgb_enabled {
                 self.apply_keyboard();
             } else {
-                // Explicitly switch the keyboard off.
-                match self.rgb.off_keyboard() {
-                    Ok(()) => {
-                        self.settings.save();
-                        self.toast(self.tr("toast_rgb_off"), crate::ui_app::ToastKind::Success);
-                    }
-                    Err(e) => self.toast(self.trf("rgb_apply_failed", &e), crate::ui_app::ToastKind::Error),
-                }
+                // Explicitly switch the keyboard off (gated against active GCC).
+                self.turn_off_keyboard();
             }
         }
     }
@@ -352,13 +346,8 @@ impl App {
             if self.settings.light_bar_enabled {
                 self.apply_light_bar();
             } else {
-                match self.rgb.off_light_bar() {
-                    Ok(()) => {
-                        self.settings.save();
-                        self.toast(self.tr("toast_rgb_off"), crate::ui_app::ToastKind::Success);
-                    }
-                    Err(e) => self.toast(self.trf("rgb_apply_failed", &e), crate::ui_app::ToastKind::Error),
-                }
+                // Explicitly switch the light bar off (gated against active GCC).
+                self.turn_off_light_bar();
             }
         }
     }
