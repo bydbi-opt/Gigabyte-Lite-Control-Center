@@ -93,7 +93,18 @@ namespace GigabyteLite
         public static readonly string[] KnownProcessNames =
         {
             "GCC", "ControlCenter", "GigabyteControlCenter", "GBTService", "GNS",
-            "GprocSrvc", "AiPowerGearService", "ApCent", "gcupd", "DrvUpd", "OSDwindow"
+            "GprocSrvc", "AiPowerGearService", "ApCent", "gcupd", "DrvUpd", "OSDwindow",
+            // GCC 26.12.14.01: VGA/LCD service and Sidekick/Notebook companions.
+            "LaunchGCC", "Ai Power Gear", "ConsoleAppNvapi25", "NvWalkThrough",
+            "AorusLcdService", "Gv.PresentMon", "GvFPS", "GvFvSDKCSharp", "AorusLcdAmdGpuHelper",
+            "MSIV", "Monitor_SIV", "uthardwaremonitorcmd", "cpudump"
+        };
+
+        private static readonly string[] KnownServices =
+        {
+            "GprocSrvc", "GBTService", "GNS", "ApCent", "AiPowerGearService",
+            "GCUpd", "DrvUpd", "GigabyteControlCenter", "GigabyteControlCenterService",
+            "AorusLcdService", "MSIV", "AORUS LCD Panel Service", "AORUS AIO 2 Panel Service"
         };
 
         public static string DataDir
@@ -528,12 +539,7 @@ namespace GigabyteLite
                 }
             }
 
-            string[] services =
-            {
-                "GprocSrvc", "GBTService", "GNS", "ApCent", "AiPowerGearService",
-                "GCUpd", "DrvUpd", "GigabyteControlCenter", "GigabyteControlCenterService"
-            };
-            foreach (string name in services)
+            foreach (string name in KnownServices)
             {
                 try
                 {
@@ -576,9 +582,11 @@ namespace GigabyteLite
             if (d.Contains("GIGABYTE CONTROL CENTER") || d.Contains("GIGABYTE CONTROL CENTRE")) return true;
             if (n.StartsWith("GIGABYTECONTROLCENTER") || n.StartsWith("GBUPDATE") ||
                 n.StartsWith("GCC")) return true;
+            if (n.Contains("AORUSLCD") || n.Contains("AORUS LCD") || n.Contains("AORUS AIO")) return true;
+            if (n == "MSIV" && (p.Contains("GIGABYTE") || p.Contains("\\GCC") || p.Contains("SIDEKICK"))) return true;
             if (n == "GBTSERVICE" || n == "GNS" || n == "GPROCSRVC" ||
                 n == "AIPOWERGEARSERVICE" || n == "APCENT" || n == "GCUPD" ||
-                n == "DRVUPD") return true;
+                n == "DRVUPD" || n == "AORUSLCDSERVICE" || n == "MSIV") return true;
             return false;
         }
 
@@ -608,6 +616,10 @@ namespace GigabyteLite
                 return p.Contains("GIGABYTE") ||
                        p.Contains("\\CONTROL CENTER\\") ||
                        p.Contains("\\GCC\\");
+            }
+            if (n == "MSIV" && !string.IsNullOrEmpty(p))
+            {
+                return p.Contains("GIGABYTE") || p.Contains("\\GCC\\") || p.Contains("SIDEKICK");
             }
             return true;
         }
@@ -848,6 +860,85 @@ namespace GigabyteLite
 
         #endregion
 
+        private static bool IsGccProcessInstance(Process process)
+        {
+            try
+            {
+                string name = process.ProcessName;
+                if (!IsGccProcessName(name)) return false;
+                string path = null;
+                try { path = process.MainModule == null ? null : process.MainModule.FileName; }
+                catch { }
+                return IsGccProcess(name, path);
+            }
+            catch { return false; }
+        }
+
+        private static List<string> TerminateGccProcesses()
+        {
+            var errors = new List<string>();
+            int current = Process.GetCurrentProcess().Id;
+            var targets = new List<Process>();
+            foreach (Process process in Process.GetProcesses())
+            {
+                try
+                {
+                    if (process.Id == current || !IsGccProcessInstance(process))
+                    {
+                        process.Dispose();
+                        continue;
+                    }
+                    targets.Add(process);
+                }
+                catch { try { process.Dispose(); } catch { } }
+            }
+
+            foreach (Process process in targets)
+            {
+                string label = "unknown";
+                try
+                {
+                    label = process.ProcessName + " (PID " + process.Id + ")";
+                    LogRuntime("GCC process stop: " + label);
+                    try { process.CloseMainWindow(); } catch { }
+                    bool exited = process.WaitForExit(1000);
+                    if (!exited)
+                    {
+                        process.Kill();
+                        exited = process.WaitForExit(5000);
+                    }
+                    if (exited) LogRuntime("GCC process stopped: " + label);
+                    else errors.Add("Process " + label + " did not exit after termination");
+                }
+                catch (Exception ex)
+                {
+                    errors.Add("Process " + label + ": " + ex.Message);
+                    LogRuntime("GCC process stop failed: " + label + ": " + ex.Message);
+                }
+                finally { try { process.Dispose(); } catch { } }
+            }
+
+            // A process may have been restarted while the others were stopping.
+            var remaining = new List<string>();
+            foreach (Process process in Process.GetProcesses())
+            {
+                try
+                {
+                    if (process.Id == current || !IsGccProcessInstance(process))
+                    {
+                        process.Dispose();
+                        continue;
+                    }
+                    remaining.Add(process.ProcessName + " (PID " + process.Id + ")");
+                    process.Dispose();
+                }
+                catch { try { process.Dispose(); } catch { } }
+            }
+            if (remaining.Count > 0)
+                errors.Add("Running GCC processes remain: " + string.Join(", ", remaining.ToArray()));
+            return errors;
+        }
+
         #region Отключение и восстановление
 
         public static bool Disable(Action<string> progress, out string error)
@@ -980,6 +1071,14 @@ namespace GigabyteLite
                     LogInstall("GCC shortcut error", shortcut + ": " + ex.Message);
                 }
             }
+
+            progress("Остановка процессов GCC…");
+            foreach (string processError in TerminateGccProcesses())
+            {
+                critical.Add(processError);
+                LogInstall("GCC process error", processError);
+            }
+            LogInstall("GCC processes terminated", "");
 
             state.GccCleanupPerformed = true;
             state.GccUserPreference = "disabled";
